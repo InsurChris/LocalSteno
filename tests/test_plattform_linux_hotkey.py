@@ -1,0 +1,46 @@
+import os
+os.environ['TRANSKRIPT_STARTWEICHE']='1'
+os.environ['QT_QPA_PLATFORM']='offscreen'
+import unittest
+from unittest.mock import Mock
+from plattform.hotkey.linux import Diktattaste
+
+class Hotkey(unittest.TestCase):
+    def test_toggle(self):
+        start,stop=Mock(),Mock()
+        taste=Diktattaste(start,stop)
+        taste._toggle(); start.assert_called_once(); stop.assert_not_called()
+        taste._toggle(); stop.assert_called_once()
+        self.assertFalse(taste._active)
+
+
+    def test_input_berechtigung_hinweis(self):
+        import types
+        from unittest.mock import patch
+        notes=[]
+        fake=types.SimpleNamespace(list_devices=lambda:['attrappe'],InputDevice=Mock(side_effect=PermissionError()))
+        with patch.dict('sys.modules',{'evdev':fake}), patch.dict(os.environ,{'XDG_RUNTIME_DIR':''}), patch('plattform.hotkey._linux_portal.Portal.start',return_value=False):
+            taste=Diktattaste(); taste.on_hinweis=notes.append
+            self.assertFalse(taste.start())
+        self.assertTrue(any('Gruppe input' in x and 'hinzufügen' in x and 'neu anmelden' in x for x in notes))
+    def test_portal_fallback_hinweis(self):
+        import types
+        from unittest.mock import patch
+        notes=[]
+        with patch.dict('sys.modules',{'evdev':types.SimpleNamespace(list_devices=lambda:[])}), patch.dict(os.environ,{'XDG_RUNTIME_DIR':''}), patch('plattform.hotkey._linux_portal.Portal.start',side_effect=RuntimeError('nicht vorhanden')):
+            taste=Diktattaste(); taste.on_hinweis=notes.append
+            self.assertFalse(taste.start())
+        self.assertIn('diktat-toggle',notes[0]); self.assertIn('System-Tastenkürzel',notes[0])
+    def test_portal_bus_fehlt(self):
+        from unittest.mock import patch
+        from plattform.hotkey._linux_portal import Portal
+        notes=[]
+        with patch.dict(os.environ,{'DBUS_SESSION_BUS_ADDRESS':''}):
+            self.assertFalse(Portal(lambda:None,notes.append).start())
+        self.assertIn('Sitzungsbusses fehlt',notes[0]); self.assertIn('diktat-toggle',notes[0])
+    def test_portal_abgelehnt(self):
+        from unittest.mock import AsyncMock, patch
+        from plattform.hotkey._linux_portal import Portal
+        notes=[]; p=Portal(lambda:None,notes.append)
+        with patch.object(p,'_setup',new=AsyncMock(side_effect=RuntimeError('Freigabe abgelehnt'))): p._run()
+        self.assertFalse(p.ok); self.assertIn('abgelehnt',notes[0]); self.assertIn('diktat-toggle',notes[0])

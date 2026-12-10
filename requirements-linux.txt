@@ -1,0 +1,12 @@
+# Linux (x86_64, glibc 2.35 oder neuer). NVIDIA-Beschleunigung: zusätzlich requirements-cuda.txt
+numpy>=2.1,<3
+faster-whisper==1.2.1
+av>=16,<19
+webrtcvad-wheels==2.0.14.post1
+soxr>=1.0,<2
+SoundCard==0.4.6
+sherpa-onnx==1.13.8
+PySide6-Essentials>=6.8,<6.13
+python-docx>=1.1,<2
+evdev-binary==2.0.0
+dbus-next==0.2.3

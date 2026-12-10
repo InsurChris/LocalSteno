@@ -1,0 +1,21 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+/packaging/macos/build/
+/ci-abbilder/
+# Nie ins Repo: Ton, Modelle, Protokolle, persönliche Wortlisten
+*.wav
+*.mp3
+*.m4a
+*.flac
+*.onnx
+*.bin
+*.safetensors
+*.nemo
+*.log
+*.ini
+Transkript_*.md
+namenskorrekturen.txt
+personennamen.txt
+fachbegriffe.txt

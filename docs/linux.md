@@ -1,0 +1,82 @@
+# LocalSteno unter Linux
+
+*[English version](linux.en.md)*
+
+> **Auf Ubuntu 26.04.1 LTS am echten Rechner geprüft.** Der Handtest umfasste Live-Transkription mit mehreren Sprechern und NeMo-Nachlauf, Zusammenfassung, Word-Export, Offline-Betrieb und Diktat; alle 38 automatischen Linux-Tests sind grün. Noch offen sind die Lernfunktion und das Umschalten der Oberflächensprache von Hand. Deine Rückmeldung mit der [Testcheckliste](linux-testcheckliste.md) hilft uns weiterhin sehr.
+
+Ziel sind Ubuntu 24.04 LTS und 26.04 LTS mit GNOME auf x86_64 (glibc 2.34 oder neuer). Andere Distributionen funktionieren ebenfalls, wenn du die Entsprechungen der unten genannten Pakete installierst.
+
+## Einrichten
+
+```sh
+cd localsteno
+./packaging/linux/installieren.sh
+```
+
+Das Skript läuft als normaler Benutzer und fragt nach, bevor es fehlende Systempakete mit `sudo apt` installiert. Es legt eine eigene Python-Umgebung unter `~/.local/share/LocalSteno/venv` an und trägt „Live-Transkription“ und „Diktat“ ins Anwendungsmenü ein. Internet brauchst du nur für diese Einrichtung und den einmaligen Download des Erkennungsmodells; danach laufen beide Programme komplett offline.
+
+| Option | Wirkung |
+|---|---|
+| `--ohne-sudo` | keine Systempakete installieren, nur darauf hinweisen |
+| `--cuda` / `--ohne-cuda` | NVIDIA-Pakete ohne Rückfrage laden bzw. weglassen |
+| `--ja` | alle Rückfragen bejahen, auch die nach NVIDIA |
+
+Benötigte Systempakete: `python3-venv pulseaudio-utils xclip xdotool wl-clipboard wtype libxcb-cursor0 libegl1 libxkbcommon-x11-0 libpulse0`
+
+## Ton
+
+Du brauchst PulseAudio oder PipeWire mit `pipewire-pulse`; Ubuntu 24.04 und 26.04 bringen beides mit. Den System-Ton liest LocalSteno aus dem „Monitor“ des Ausgabegeräts, also genau aus dem, was du gerade hörst.
+
+## Diktat und Diktattaste
+
+Das Diktat folgt dem Prinzip „Taste halten, sprechen, loslassen“ und fügt den Text ins aktive Fenster ein. Wie es an die Taste kommt, hängt von deiner Sitzung ab. Es probiert der Reihe nach:
+
+1. **GlobalShortcuts-Portal (Wayland):** Der Desktop fragt einmal nach, welche Taste gelten soll; vorgeschlagen sind F9 und für die Lernfunktion Strg + F9. Besondere Rechte brauchst du dafür nicht. Das Portal muss der Desktop anbieten, nach unserem Stand GNOME ab Version 48, KDE Plasma und Hyprland. Ubuntu 24.04 bringt GNOME 46 mit; dort greifen die nächsten Wege. Ubuntu 26.04 bringt ein GNOME mit Portal mit. Dort änderst du die Taste später unter „Einstellungen → Apps → Diktat → Globale Tastenkürzel“; der Menüpunkt „Diktattaste“ des Diktats öffnet genau diese Seite.
+2. **Tastatur direkt lesen (evdev):** nur, wenn dein Benutzer in der Gruppe `input` ist. Dann gilt die Taste, die du im Menü gewählt hast, unmittelbar.
+3. **Eigenes Tastenkürzel:** Leg in den Systemeinstellungen ein Kürzel auf `<Programmordner>/packaging/linux/diktat-toggle`. Einmal drücken startet das Diktat, noch einmal drücken beendet es.
+
+Wir empfehlen Weg 1 oder 3. Die Gruppe `input` (`sudo usermod -aG input "$USER"`, danach neu anmelden) erlaubt *jedem* Programm, das du startest, alle Tasten mitzulesen. LocalSteno selbst läuft nie mit Administratorrechten.
+
+Mit „Lange Diktate schon beim Sprechen erkennen“ arbeitet das Diktat abschnittsweise, sodass auch lange Texte kurz nach dem Loslassen fertig sind. **Lernfunktion:** Korrigier ein falsch erkanntes Wort, markier die korrigierte Stelle und drück das Lern-Kürzel (Vorschlag Strg + F9). Was du im Fenster „Korrekturen lernen“ abhakst, landet in `namenskorrekturen.txt` bzw. `personennamen.txt`.
+
+## Einfügen unter Wayland und X11
+
+Unter X11 fügt `xdotool` den Text ein. Auf allen Wegen stellt das Diktat danach wieder her, was vorher in der Zwischenablage lag. Wayland erlaubt normalen Programmen nicht, Tasten zu senden. Unter Sway oder Hyprland hilft `wtype`. Unter GNOME richtet dieses Skript das Recht ein, eine virtuelle Tastatur anzulegen:
+
+```sh
+./packaging/linux/rechte-einfuegen.sh              # rückgängig: --entfernen
+```
+
+Es erlaubt nur das Senden von Tasten, nicht das Mitlesen. Ohne dieses Recht liegt der Text in der Zwischenablage, und du fügst ihn selbst mit Strg + V ein.
+
+Terminals erwarten Strg + Umschalt + V. Unter X11 erkennt das Programm Terminals von selbst, unter Wayland nicht. Diktierst du vor allem ins Terminal, starte das Diktat mit `LOCALSTENO_EINFUEGEN=terminal`.
+
+## Wortlisten und Vorlagen
+
+Der Knopf „Vorlagen …“ in der Live-Transkription öffnet `~/.local/share/LocalSteno/prompts/`. Dort liegen die Wortlisten `namenskorrekturen.txt`, `personennamen.txt`, `fachbegriffe.txt` und `halluzinationen.txt` sowie die Zusammenfassungsvorlagen als Markdown-Dateien. Was in welche Datei gehört, erklärt das [README](../README.md#wortlisten-und-eigene-vorlagen). Ollama oder LM Studio für Zusammenfassungen installierst und startest du selbst.
+
+## Optional: Sprecher-Nachlauf mit NVIDIA NeMo
+
+Mit einer NVIDIA-Grafikkarte kann LocalSteno die Sprecher nach dem Gespräch mit NVIDIA NeMo (`SortformerEncLabelModel`) noch einmal genauer zuordnen. Der Ton geht dabei nur über den Arbeitsspeicher an den Hilfsprozess und wird nicht als Datei gespeichert. Du brauchst eine eigene Python-Umgebung mit NeMo und das Sortformer-Modell als `.nemo`-Datei. Geprüft ist NeMo aus dem Hauptzweig `main` des GitHub-Repositorys `NVIDIA-NeMo/Speech`, nicht die PyPI-Fassung 3.0.0, zusammen mit dem Modell `diar_streaming_sortformer_4spk-v2.1`. Beides trägst du in `~/.local/share/LocalSteno/nemotron-pfade.json` ein:
+
+```json
+{
+  "python": "/opt/nemo/venv/bin/python",
+  "modell": "/opt/nemo/diar_streaming_sortformer_4spk-v2.1.nemo"
+}
+```
+
+Alternativ setzt du die Umgebungsvariablen `TRANSKRIPT_NEMOTRON_PY` und `TRANSKRIPT_NEMOTRON_MODELL`. Danach kannst du „Sprecher nach dem Termin neu zuordnen“ anhaken. Klappt der Nachlauf nicht, bleibt die bisherige Zuordnung erhalten.
+
+## Weitere Unterschiede
+
+- Die Einblendung mit dem vorläufigen Diktattext gibt es nur unter X11.
+- GNOME zeigt Symbole im Infobereich nur mit einer Erweiterung; Ubuntu liefert sie mit.
+
+## Wenn etwas nicht klappt
+
+`./packaging/linux/start.sh --pruefen` nennt alles, was fehlt. Die Programmprotokolle (ohne Gesprächsinhalt) liegen in `~/.local/share/LocalSteno/logs`.
+
+## Entfernen
+
+Schalte im Diktat den automatischen Start aus und lösch den Programmordner, `~/.local/share/LocalSteno` und `~/.local/share/applications/io.github.localsteno.*.desktop`. Die Erkennungsmodelle liegen in `~/.cache/huggingface`.

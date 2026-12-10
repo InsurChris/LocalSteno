@@ -1,0 +1,24 @@
+#!/usr/bin/env python3
+"""Startet oder beendet ein Diktat. Für ein eigenes Tastenkürzel in den Systemeinstellungen."""
+import os
+import socket
+from pathlib import Path
+
+
+def main():
+    laufzeit = os.environ.get("XDG_RUNTIME_DIR")
+    if not laufzeit:
+        raise SystemExit("XDG_RUNTIME_DIR fehlt.")
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+        s.settimeout(2)
+        try:
+            s.connect(str(Path(laufzeit) / "localsteno-diktat.sock"))
+        except OSError:
+            raise SystemExit("Das Diktat läuft nicht oder hört auf eine andere Taste.") from None
+        s.sendall(b"toggle\n")
+        if s.recv(32) != b"OK\n":
+            raise SystemExit("Das Diktat hat nicht bestätigt.")
+
+
+if __name__ == "__main__":
+    main()

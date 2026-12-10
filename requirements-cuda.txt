@@ -1,0 +1,5 @@
+# Optional: NVIDIA-Grafikkarte unter Windows und Linux.
+# Diese Pakete stehen unter NVIDIAs eigener Lizenz (proprietär) und werden von PyPI geladen.
+nvidia-cublas-cu12>=12.4,<13
+nvidia-cudnn-cu12>=9.1,<10
+nvidia-cuda-runtime-cu12>=12.4,<13

@@ -1,0 +1,13 @@
+name: Wunsch / Feature request
+description: Eine Idee für eine neue oder bessere Funktion
+labels: [enhancement]
+body:
+  - type: textarea
+    id: lage
+    attributes:
+      label: In welcher Lage fehlt dir etwas?
+    validations: {required: true}
+  - type: textarea
+    id: idee
+    attributes:
+      label: Wie könnte es besser gehen?

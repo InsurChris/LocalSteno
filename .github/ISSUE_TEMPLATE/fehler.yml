@@ -1,0 +1,39 @@
+name: Fehler melden / Bug report
+description: Etwas funktioniert nicht wie erwartet
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Bitte **keine echten Gespräche, Protokolle oder Aufnahmen** anhängen. Beschreibe den Fehler mit erfundenen Sätzen.
+        *Please do not attach real conversations, transcripts or recordings.*
+  - type: dropdown
+    id: programm
+    attributes:
+      label: Programm
+      options: [Live-Transkription, Diktat, Einrichtung]
+    validations: {required: true}
+  - type: input
+    id: system
+    attributes:
+      label: System
+      placeholder: Ubuntu 24.04, GNOME 46, Wayland
+    validations: {required: true}
+  - type: textarea
+    id: ablauf
+    attributes:
+      label: Was hast du getan, was ist passiert, was hast du erwartet?
+    validations: {required: true}
+  - type: textarea
+    id: pruefen
+    attributes:
+      label: Ausgabe von pruefen.py
+      description: Benutzernamen in Pfaden bitte vorher entfernen.
+      render: text
+  - type: checkboxes
+    id: privat
+    attributes:
+      label: Datenschutz
+      options:
+        - label: Mein Bericht enthält keine echten Gesprächsinhalte und keine Namen anderer Personen.
+          required: true
