@@ -34,6 +34,38 @@ foreach ($v in '3.12', '3.13', '3.11', '3.14') {
     }
 }
 if (-not $python) {
+    $gefunden = @{}
+    $kandidaten = @(Get-Command -Name 'python.exe', 'python3.exe' -All -ErrorAction SilentlyContinue |
+        Where-Object { $_.CommandType -eq 'Application' -and $_.Source } |
+        Select-Object -ExpandProperty Source -Unique)
+    foreach ($k in $kandidaten) {
+        $alt = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+        $aus = $null; $rc = 1
+        try {
+            $aus = & $k -c 'import sys; ok = (3, 11) <= sys.version_info[:2] <= (3, 14) and sys.maxsize > 2**32; print(sys.version_info[0], sys.version_info[1], sys.executable, sep=chr(9)) if ok else None; raise SystemExit(0 if ok else 1)' 2>$null
+            $rc = $LASTEXITCODE
+        } catch {
+            $rc = 1
+        } finally {
+            $ErrorActionPreference = $alt
+        }
+        if ($rc -eq 0 -and $aus) {
+            $zeile = ("$aus".Trim() -split "`r?`n")[-1].Trim()
+            $teile = $zeile -split "`t", 3
+            if ($teile.Count -eq 3) {
+                $ver = "$($teile[0]).$($teile[1])"
+                $kandidat = $teile[2].Trim()
+                if (-not $gefunden.ContainsKey($ver) -and $kandidat -and (Test-Path -LiteralPath $kandidat)) {
+                    $gefunden[$ver] = $kandidat
+                }
+            }
+        }
+    }
+    foreach ($v in '3.12', '3.13', '3.11', '3.14') {
+        if ($gefunden.ContainsKey($v)) { $python = $gefunden[$v]; break }
+    }
+}
+if (-not $python) {
     Ende (T 'Python 3.11 bis 3.14 (64 Bit) fehlt. Bitte von https://www.python.org/downloads/windows/ installieren und dieses Skript erneut starten.' 'Python 3.11 to 3.14 (64-bit) is missing. Please install it from https://www.python.org/downloads/windows/ and run this script again.')
 }
 $venvPython = Join-Path $VenvPfad 'Scripts\python.exe'

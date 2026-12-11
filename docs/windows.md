@@ -6,7 +6,7 @@ LocalSteno läuft unter Windows 10 und 11 in der 64-Bit-Fassung. Administratorre
 
 ## Einrichten
 
-1. Installiere [Python](https://www.python.org/downloads/windows/) 3.12 oder 3.13 in der 64-Bit-Fassung, zusammen mit dem „py launcher“, den der Installer von sich aus anbietet.
+1. Installiere [Python](https://www.python.org/downloads/windows/) 3.12 oder 3.13 in der 64-Bit-Fassung (mit dem „py launcher“ oder im `PATH`).
 2. Leg den Programmordner an seinen endgültigen Platz, am besten nicht in einen synchronisierten Cloud-Ordner.
 3. Doppelklick auf `Installieren.cmd`. Falls Windows einen unbekannten Herausgeber meldet: Das liegt nur daran, dass die Datei nicht signiert ist.
 

@@ -1,10 +1,12 @@
 # Änderungen
 
-## 1.0.0 (noch nicht veröffentlicht)
+## 0.9.0 (noch nicht veröffentlicht)
 
-Erste öffentliche Fassung.
+Vorabfassung 0.9.0.
 
 - Live-Transkription von Mikrofon und System-Ton, getrennt nach „Ich“ und „Gegenüber“
+- Verbesserte Erkennungssicherheit: macOS-MLX-Qualitätswerte (`compression_ratio`, `avg_logprob`, `no_speech_prob`) werden vollständig ausgewertet, reine Satzzeichen ohne Wortinhalt verworfen, bei langem, lautem Audio ohne Ergebnis greift ein Rettungs-Zweitlauf ohne VAD samt `(unklar)`-Kennzeichnung, bei Zahlenabweichungen zwischen Hauptlauf und Gegenprobe bleiben beide Lesarten sichtbar (z. B. `2.000 [oder 22.000] Euro (unklar)`), und die Modellsperre wird zwischen Hauptlauf und Gegenprobe für die Live-Vorschau freigegeben
+- Windows-Einrichtung (`packaging/windows/installieren.ps1`): findet Python 3.11 bis 3.14 (64 Bit) neben `py.exe` auch über einen `python.exe`-Rückfall im `PATH`
 - Diktat per Taste in das aktive Fenster
 - Lernfunktion für Diktat-Korrekturen: Windows Strg + Ziffernblock-Komma, Linux über das Tastenkürzel-Portal oder Strg + Diktattaste auf dem direkten `evdev`-Weg, Mac Control + Diktattaste oder Menüpunkt; klarer Hinweis im Lernfenster, wenn beim Übernehmen noch kein Eintrag angehakt ist
 - Dateien verschriften, Sprecher trennen, lokal zusammenfassen

@@ -41,7 +41,7 @@ except Exception:
     wiedergabesitzungen = None
 
 
-APP_VERSION = "1.0.0"
+APP_VERSION = "0.9.0"
 
 NEMOTRON_LAEUFT_MELDUNG = 'Sprecher werden neu zugeordnet …'
 
@@ -1304,13 +1304,112 @@ def _abweichung_nur_rueckmeldung(observed_text, independent_text):
     return not _sachkern_weicht_ab(observed_text, independent_text)
 
 
+def _hat_wortinhalt(text):
+    """True, wenn `text` mindestens einen Buchstaben oder eine Ziffer enthält."""
+    return bool(re.search(r"[^\W_]", text or "", flags=re.UNICODE))
+
+
+def _zahlen_tokens(text):
+    """Liefert (start, end, rohtext, wert_schluessel, ist_ordnungs_eins) in Lesereihenfolge."""
+    text = text or ""
+    tokens = []
+    for m in _SACHKERN_ZIFFERN_RE.finditer(text):
+        wert = _ziffern_wert(m.group())
+        ist_ord_eins = (
+            wert == 1.0 and bool(_SACHKERN_ERSTE_ZIFFER_RE.match(text, m.end()))
+        )
+        tokens.append((m.start(), m.end(), m.group(), str(wert), ist_ord_eins))
+    vorher = ""
+    for m in re.finditer(r"[^\W\d_]+", text):
+        raw = m.group()
+        wort = raw.lower()
+        vorwort, vorher = vorher, wort
+        if wort in _VERNEINUNGEN or wort in _SACHKERN_ARTIKEL:
+            continue
+        if wort in ("million", "millionen", "mio"):
+            tokens.append((m.start(), m.end(), raw, "million", False))
+        elif wort in ("milliarde", "milliarden", "mrd"):
+            tokens.append((m.start(), m.end(), raw, "milliarde", False))
+        elif (erste := _SACHKERN_ERSTE_RE.fullmatch(wort)):
+            vorne = erste.group(1)
+            if vorne is None:
+                tokens.append((m.start(), m.end(), raw, str(1.0), True))
+            else:
+                grund = _grundzahl(
+                    vorne.replace("ß", "ss").replace("ü", "ue").replace("ö", "oe"))
+                if grund is not None:
+                    tokens.append((m.start(), m.end(), raw, str(float(grund + 1)), False))
+        elif _SACHKERN_ACHTE_RE.fullmatch(wort) and vorwort not in _SACHKERN_VORWORT:
+            continue
+        else:
+            wert = _ZAHLWOERTER.get(wort)
+            wert = _zahlwort_wert(wort) if wert is None else wert
+            if wert is not None:
+                tokens.append((m.start(), m.end(), raw, str(float(wert)), False))
+    tokens.sort(key=lambda t: t[0])
+    return tokens
+
+
+def _zahlen_abweichung_ergaenzen(observed, independent, oder_wort="oder"):
+    """Zeigt bei Zahlenabweichung beide Lesarten knapp nebeneinander an."""
+    obs_toks = _zahlen_tokens(observed)
+    if not obs_toks:
+        return independent
+    ind_toks = _zahlen_tokens(independent)
+    obs_vals = [t[3] for t in obs_toks]
+    ind_vals = [t[3] for t in ind_toks]
+    if Counter(obs_vals) == Counter(ind_vals):
+        return independent
+    artikel_ueberschuss = max(0, _artikel_zahl(independent) - _artikel_zahl(observed))
+    einfuegungen = {}
+    anhang = []
+    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, obs_vals, ind_vals).get_opcodes():
+        if tag == "equal" or tag == "insert":
+            continue
+        if tag == "replace":
+            obs_slice = obs_toks[i1:i2]
+            ind_slice = ind_toks[j1:j2]
+            paar_n = min(len(obs_slice), len(ind_slice))
+            for k in range(paar_n):
+                ot, it = obs_slice[k], ind_slice[k]
+                if ot[3] != it[3] and ot[2].casefold() != it[2].casefold():
+                    einfuegungen[j1 + k] = ot[2]
+            rest = obs_slice[paar_n:]
+        else:
+            rest = obs_toks[i1:i2]
+        for ot in rest:
+            if ot[3] == "1.0" and not ot[4] and artikel_ueberschuss > 0:
+                artikel_ueberschuss -= 1
+                continue
+            if ot[3] not in ind_vals and ot[2] not in anhang:
+                anhang.append(ot[2])
+    if not einfuegungen and not anhang:
+        return independent
+    teile = []
+    pos = 0
+    for idx, (_start, end, _raw, _val, _ord1) in enumerate(ind_toks):
+        if idx in einfuegungen:
+            teile.append(independent[pos:end])
+            teile.append(f" [{oder_wort} {einfuegungen[idx]}]")
+            pos = end
+    teile.append(independent[pos:])
+    ergebnis = "".join(teile)
+    if anhang:
+        ergebnis = f"{ergebnis} [{oder_wort} {', '.join(anhang)}]"
+    return ergebnis
+
+
 def reconcile_audio_candidate(observed_text, independent_text):
     observed = (observed_text or "").strip()
     independent = (independent_text or "").strip()
-    if _vergleichstext(observed) == _vergleichstext(independent):
+    obs_norm = _vergleichstext(observed) if _hat_wortinhalt(observed) else ""
+    ind_norm = _vergleichstext(independent) if _hat_wortinhalt(independent) else ""
+    if not obs_norm and not ind_norm:
+        return {"decision": "KEEP", "text": ""}
+    if obs_norm == ind_norm:
         return {"decision": "KEEP", "text": observed}
-    if not independent:
-        woerter = _vergleichstext(observed).split()
+    if not ind_norm:
+        woerter = obs_norm.split()
         if (_nur_fuelllaut(woerter)
                 and len(woerter) <= RUECKMELDUNG_OHNE_KONTROLLE_MAX_WOERTER
                 and not _RUECKMELDE_NEIN_LAUT.search(observed)):
@@ -1319,14 +1418,17 @@ def reconcile_audio_candidate(observed_text, independent_text):
         return {"decision": "MARK_UNCLEAR", "text": marked}
     if bool(_RUECKMELDE_NEIN_LAUT.search(observed)) != bool(
             _RUECKMELDE_NEIN_LAUT.search(independent)):
-        return {"decision": "MARK_UNCLEAR", "text": independent + " (unklar)"}
+        text = _zahlen_abweichung_ergaenzen(observed, independent)
+        return {"decision": "MARK_UNCLEAR", "text": text + " (unklar)"}
     if _abweichung_nur_rueckmeldung(observed, independent):
         return {"decision": "USE_CONTROL", "text": independent}
     if _textaehnlichkeit(observed, independent) >= 0.55:
         if _sachkern_weicht_ab(observed, independent):
-            return {"decision": "MARK_UNCLEAR", "text": independent + " (unklar)"}
+            text = _zahlen_abweichung_ergaenzen(observed, independent)
+            return {"decision": "MARK_UNCLEAR", "text": text + " (unklar)"}
         return {"decision": "USE_CONTROL", "text": independent}
-    return {"decision": "MARK_UNCLEAR", "text": independent + " (unklar)"}
+    text = _zahlen_abweichung_ergaenzen(observed, independent)
+    return {"decision": "MARK_UNCLEAR", "text": text + " (unklar)"}
 
 
 KONTEXT_ECHO_ERSATZ_MIN_WOERTER = 3
@@ -1335,6 +1437,10 @@ KONTEXT_ECHO_ERSETZT_HINWEIS = "Kontext-Echo ersetzt durch Kontrolle ohne Rückb
 RETTUNG_MIN_PEAK = 0.04
 RETTUNG_MIN_DAUER_S = 1.5
 RETTUNG_HINWEIS = "Floskel ersetzt durch Kontrolle ohne Rückblick"
+RETTUNG_RETRY_MIN_DAUER_S = 3.0
+RETTUNG_STILLE_POLSTER_S = 0.3
+RETTUNG_RETRY_TEMPERATUREN = (0.2, 0.4)
+RETTUNG_RETRY_HINWEIS = "Leeres Ergebnis bei lautem Audio ohne VAD gerettet"
 
 
 def kontext_echo_ersatz(independent_text, min_woerter=KONTEXT_ECHO_ERSATZ_MIN_WOERTER):
@@ -1367,9 +1473,10 @@ def process_transcription_candidate(observed_text, independent_text, dynamic_pro
         observed_text, independent_text, dynamic_prompt)
     if echo_decision == "DROP_ECHO":
         return {"decision": echo_decision, "text": ""}
-    if (echo_decision == "KEEP" and dynamic_prompt
+    obs_norm = _vergleichstext(observed_text) if _hat_wortinhalt(observed_text) else ""
+    if (echo_decision == "KEEP" and dynamic_prompt and obs_norm
             and _textaehnlichkeit(observed_text, independent_text) >= 0.90
-            and _vergleichstext(observed_text) in _vergleichstext(dynamic_prompt)):
+            and obs_norm in _vergleichstext(dynamic_prompt)):
         return {"decision": echo_decision, "text": (observed_text or "").strip()}
     if echo_decision == "KEEP" and _verteilte_asr_variante(
             observed_text, independent_text):
@@ -2109,7 +2216,7 @@ def strip_hallucinations(text, drop_fillers=None):
     if drop_fillers is None:
         drop_fillers = DROP_FILLERS
     src = (text or "").strip()
-    if not src:
+    if not src or not _hat_wortinhalt(src):
         return ""
 
     def weg(s):
@@ -2120,7 +2227,7 @@ def strip_hallucinations(text, drop_fillers=None):
         return "" if weg(src) else src
     keep = [s for s in sents if not weg(s)]
     rest = " ".join(keep).strip()
-    if rest and weg(rest):
+    if rest and (not _hat_wortinhalt(rest) or weg(rest)):
         return ""
     return rest
 
@@ -2426,7 +2533,7 @@ def language_is_allowed(info, configured_language, allowed=AUTO_ALLOWED_LANGUAGE
 def should_keep_segment(seg, min_avg_logprob=-1.0, max_compression_ratio=2.4,
                         max_no_speech=0.6, no_speech_veto=0.95, initial_prompt=None):
     text = (getattr(seg, "text", "") or "").strip()
-    if not text:
+    if not text or not _hat_wortinhalt(text):
         return False
     if not strip_hallucinations(text):
         return False
@@ -3676,13 +3783,18 @@ class Transcriber(threading.Thread):
             _, lbl, t = zeile
             if kanal is not None and self._kanal(lbl) != kanal:
                 continue
-            if not taugt_als_rueckblick(t):
+            sauber = re.sub(
+                r"\s*\[(?:oder|or)\s+[^\]]+\]", "", t or "", flags=re.I)
+            sauber = " ".join(re.sub(
+                r"\s*\((?:unklar|unverständlich|unverstaendlich)\)", " ",
+                sauber, flags=re.I).split())
+            if not taugt_als_rueckblick(sauber):
                 continue
-            n = _normalize_phrase(t)
+            n = _normalize_phrase(sauber)
             if n in zs["gesehen"]:
                 continue
             zs["gesehen"].add(n)
-            zs["vorlagen"].append(t)
+            zs["vorlagen"].append(sauber)
         return zs["vorlagen"]
 
     def _transcribe(self, audio, prompt):
@@ -3719,6 +3831,64 @@ class Transcriber(threading.Thread):
         text = strip_prompt_tail(text, prompt)
         text = kuerze_wortschleifen(text)
         return apply_name_corrections(text)
+
+    def _transcribe_rettung(self, audio):
+        """Rettungs-Dekodierung ohne Rückblick-Prompt und ohne Silero-VAD bei
+        leicht erhöhter Temperatur (defensiv gegen Backends ohne Tupel- oder
+        Temperatur-Parameter)."""
+        kw = dict(language=getattr(self, "language", None), beam_size=5,
+                  vad_filter=False, condition_on_previous_text=False,
+                  initial_prompt=None)
+        temps = RETTUNG_RETRY_TEMPERATUREN
+        if isinstance(temps, (tuple, list)) and temps:
+            versuche = (temps, temps[0], None)
+        elif temps is not None:
+            versuche = (temps, None)
+        else:
+            versuche = (None,)
+        for temp in versuche:
+            try:
+                if temp is None:
+                    return self.model.transcribe(audio, **kw)
+                return self.model.transcribe(audio, temperature=temp, **kw)
+            except (TypeError, ValueError):
+                if temp is None:
+                    raise
+
+    def _rettung_ohne_vad(self, audio, roh_peak):
+        """Rettungs-Zweitlauf bei langem, lautem Audio mit leerem Ergebnis.
+
+        Hängt ein kurzes Stille-Polster im RAM an, schaltet Silero-VAD aus und
+        dekodiert ohne Prompt mit leicht erhöhter Temperatur. Geretteter Text
+        läuft durch alle Filter und trägt sichtbar '(unklar)'."""
+        if roh_peak is None or float(roh_peak) < RETTUNG_MIN_PEAK:
+            return ""
+        dauer = len(audio) / TARGET_RATE
+        if dauer < RETTUNG_RETRY_MIN_DAUER_S:
+            return ""
+        polster_n = int(round(TARGET_RATE * RETTUNG_STILLE_POLSTER_S))
+        basis = np.asarray(audio, dtype=np.float32)
+        gepolstert = (np.concatenate([basis, np.zeros(polster_n, dtype=np.float32)])
+                      if polster_n > 0 else basis)
+        prompt = getattr(self, "initial_prompt", "") or ""
+        try:
+            with self.lock:
+                segs, info = self._transcribe_rettung(gepolstert)
+                segs = list(segs)
+        except Exception:
+            return ""
+        if not language_is_allowed(info, getattr(self, "language", None),
+                                   getattr(self, "allowed_languages", None)):
+            return ""
+        text = " ".join(s.text.strip() for s in segs
+                        if should_keep_segment(s, initial_prompt=prompt)).strip()
+        text = strip_hallucinations(text)
+        text = strip_prompt_tail(text, prompt)
+        text = kuerze_wortschleifen(text)
+        text = apply_name_corrections(text)
+        if not text or ist_unmoegliches_tempo(text, dauer):
+            return ""
+        return text if "(unklar)" in text else f"{text} (unklar)"
 
     def _melde_hinweis_einmal(self, label, hinweis, art, ts=None):
         try:
@@ -3825,43 +3995,45 @@ class Transcriber(threading.Thread):
         prompt = self._prompt_mit_rueckblick(self._kanal(label))
         with self.lock:
             segs, info = self._dekodiere(audio, prompt)
-            sprache = (getattr(info, "language", "") or "")
-            if not language_is_allowed(info, self.language,
-                                       self.allowed_languages):
-                self._notiere("Sprach-Gate", ts, label, audio, thr,
-                              " ".join(s.text.strip() for s in segs),
-                              segs, prompt, sprache,
-                              roh_peak=roh_peak, verstaerkung=verstaerkung)
-                return
-            text = " ".join(
-                s.text.strip() for s in segs
-                if should_keep_segment(s, initial_prompt=self.initial_prompt)
-            ).strip()
-            text = strip_hallucinations(text)
-            text = strip_prompt_tail(text, self.initial_prompt)
-            text = kuerze_wortschleifen(text)
-            text = apply_name_corrections(text)
+        sprache = (getattr(info, "language", "") or "")
+        if not language_is_allowed(info, self.language,
+                                   self.allowed_languages):
+            self._notiere("Sprach-Gate", ts, label, audio, thr,
+                          " ".join(s.text.strip() for s in segs),
+                          segs, prompt, sprache,
+                          roh_peak=roh_peak, verstaerkung=verstaerkung)
+            return
+        text = " ".join(
+            s.text.strip() for s in segs
+            if should_keep_segment(s, initial_prompt=self.initial_prompt)
+        ).strip()
+        text = strip_hallucinations(text)
+        text = strip_prompt_tail(text, self.initial_prompt)
+        text = kuerze_wortschleifen(text)
+        text = apply_name_corrections(text)
 
-            independent_text = ""
-            gegenprobe_gescheitert = False
-            if text:
-                try:
+        independent_text = ""
+        gegenprobe_gescheitert = False
+        if text:
+            try:
+                with self.lock:
                     independent_segments, _independent_info = \
                         self._transcribe_independent(audio)
-                    independent_text = " ".join(
-                        segment.text.strip() for segment in independent_segments
-                        if should_keep_segment(segment, initial_prompt="")
-                    ).strip()
-                except Exception as exc:
-                    independent_text = ""
-                    gegenprobe_gescheitert = True
-                    self._melde_hinweis_einmal(
-                        label, f"Gegenprobe gescheitert ({type(exc).__name__}) — "
-                        "die Stelle steht als unklar im Protokoll.",
-                        art="Gegenprobe", ts=ts)
-                independent_text = strip_hallucinations(independent_text)
-                independent_text = kuerze_wortschleifen(independent_text)
-                independent_text = apply_name_corrections(independent_text)
+                    independent_segments = list(independent_segments)
+                independent_text = " ".join(
+                    segment.text.strip() for segment in independent_segments
+                    if should_keep_segment(segment, initial_prompt="")
+                ).strip()
+            except Exception as exc:
+                independent_text = ""
+                gegenprobe_gescheitert = True
+                self._melde_hinweis_einmal(
+                    label, f"Gegenprobe gescheitert ({type(exc).__name__}) — "
+                    "die Stelle steht als unklar im Protokoll.",
+                    art="Gegenprobe", ts=ts)
+            independent_text = strip_hallucinations(independent_text)
+            independent_text = kuerze_wortschleifen(independent_text)
+            independent_text = apply_name_corrections(independent_text)
 
         candidate_result = process_transcription_candidate(
             text, independent_text, prompt)
@@ -3887,9 +4059,14 @@ class Transcriber(threading.Thread):
 
         if not text and not independent_text:
             roh = " ".join(s.text.strip() for s in segs).strip()
-            text = self._rettung_ohne_rueckblick(audio, roh, roh_peak)
-            if text:
-                self._notiere_hinweis(label, RETTUNG_HINWEIS, ts)
+            if _hat_wortinhalt(roh):
+                text = self._rettung_ohne_rueckblick(audio, roh, roh_peak)
+                if text:
+                    self._notiere_hinweis(label, RETTUNG_HINWEIS, ts)
+            if not text:
+                text = self._rettung_ohne_vad(audio, roh_peak)
+                if text:
+                    self._notiere_hinweis(label, RETTUNG_RETRY_HINWEIS, ts)
         if not text:
             roh = " ".join(s.text.strip() for s in segs).strip()
             self._notiere("Halluzinationsfilter" if roh else "kein Text",

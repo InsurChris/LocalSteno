@@ -13,12 +13,24 @@ def _mlx_repo(model_name):
     return modelle.lokaler_ordner(model_name, mlx=True) or modelle.quelle(model_name, mlx=True)[0]
 
 
+def _opt_float(wert):
+    if wert is None:
+        return None
+    try:
+        return float(wert)
+    except (TypeError, ValueError):
+        return None
+
+
 class _MlxSegment:
     def __init__(self, roh):
         self.text = (roh.get('text') or '').strip()
         self.start = float(roh.get('start', 0.0))
         self.end = float(roh.get('end', 0.0))
         self.words = roh.get('words') or []
+        self.compression_ratio = _opt_float(roh.get('compression_ratio'))
+        self.avg_logprob = _opt_float(roh.get('avg_logprob'))
+        self.no_speech_prob = _opt_float(roh.get('no_speech_prob'))
 
 
 class _Info:
@@ -51,13 +63,15 @@ class MlxWhisperModel:
 
     def transcribe(self, audio, language=None, beam_size=None, vad_filter=None,
                    condition_on_previous_text=None, initial_prompt=None,
-                   hotwords=None, vorschau=False, **kwargs):
+                   hotwords=None, vorschau=False, temperature=None, **kwargs):
         import mlx_whisper
         optionen = {'path_or_hf_repo': self._repo, 'language': language}
         if vorschau and self.vorschau_schnell():
             optionen['temperature'] = 0.0
             initial_prompt = None
             hotwords = None
+        elif temperature is not None:
+            optionen['temperature'] = temperature
         if initial_prompt:
             optionen['initial_prompt'] = initial_prompt
         if hotwords:

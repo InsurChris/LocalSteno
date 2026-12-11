@@ -79,7 +79,7 @@ merke("ki-kurz", core.llm_status_kurz(f._llm_backends))
 merke("ki-keine", core.keine_quelle_grund(f._llm_backends))
 ernte(f)
 d = MagicMock(); d.cfg = {}; d._ja.return_value = False; d.autostart_stufe.return_value = "aus"
-m = QMenu(); ober.menue_bauen(m, d, beenden=lambda: None, fassung="1.0.0"); ernte(m)
+m = QMenu(); ober.menue_bauen(m, d, beenden=lambda: None, fassung="0.9.0"); ernte(m)
 print("@@" + json.dumps(texte, ensure_ascii=False))
 f.close()
 '''

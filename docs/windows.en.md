@@ -6,7 +6,7 @@ LocalSteno runs on Windows 10 and 11, 64-bit. You do not need administrator righ
 
 ## Set up
 
-1. Install [Python](https://www.python.org/downloads/windows/) 3.12 or 3.13, 64-bit, together with the “py launcher” that the installer offers by default.
+1. Install [Python](https://www.python.org/downloads/windows/) 3.12 or 3.13, 64-bit (with the “py launcher” or on `PATH`).
 2. Put the program folder where it should stay, preferably not in a synchronised cloud folder.
 3. Double-click `Installieren.cmd`. If Windows reports an unknown publisher, that is because the file is not signed.
 

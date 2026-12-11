@@ -26,7 +26,7 @@ The apps are only signed for your Mac (“ad hoc”). After a rebuild, macOS the
 
 ## Live transcription
 
-Without headphones the microphone picks up the speaker. LocalSteno removes this echo; headphones still give a better result. Post-meeting speaker reassignment is still disabled / in preparation on a Mac in this release (a solution without audio files on disk will follow later); live speaker separation works just as on the other systems. Besides Ollama and LM Studio, the built-in Apple Intelligence can write summaries.
+Without headphones the microphone picks up the speaker. LocalSteno removes this echo; headphones still give a better result. Post-meeting speaker reassignment is still disabled / in preparation on a Mac in this release (0.9.0, a solution without audio files on disk will follow later); live speaker separation works just as on the other systems. Besides Ollama and LM Studio, the built-in Apple Intelligence can write summaries.
 
 ## Dictation
 
