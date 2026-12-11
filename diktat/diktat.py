@@ -133,15 +133,23 @@ autostart_setzen = _plattform_autostart().binde('autostart_setzen', globals())
 BEGRIFFSZAEHLER = os.path.join(_schreibordner("daten"), "begriffe_haeufigkeit.json")
 
 
+def standard_sprache():
+    return "en" if sprache.englisch() else "de"
+
+
 def einstellungen_lesen():
     cfg = configparser.ConfigParser(interpolation=None)
-    cfg["diktat"] = dict(VORGABEN)
+    vorgaben = dict(VORGABEN)
+    vorgaben["sprache"] = standard_sprache()
+    cfg["diktat"] = vorgaben
     if os.path.exists(EINSTELLUNGEN):
         try:
             cfg.read(EINSTELLUNGEN, encoding="utf-8-sig")
         except (configparser.Error, UnicodeDecodeError) as fehler:
             cfg = configparser.ConfigParser(interpolation=None)
-            cfg["diktat"] = dict(VORGABEN)
+            vorgaben = dict(VORGABEN)
+            vorgaben["sprache"] = standard_sprache()
+            cfg["diktat"] = vorgaben
             notiere_spaeter(f"EINSTELLUNGEN unlesbar ({type(fehler).__name__}), "
                             "Diktat startet mit den Vorgaben")
     return cfg["diktat"]
@@ -601,9 +609,17 @@ class Diktat:
         except (TypeError, ValueError):
             return vorgabe
 
+    def _erkennungssprache(self):
+        wahl = str(self.cfg.get("sprache", "")).strip().lower()
+        if not wahl:
+            return standard_sprache()
+        return None if wahl == "auto" else wahl
+
     def _erkennungshilfe(self):
         if not self._ja("prompt_aus_begriffen"):
-            return SATZZEICHEN_HILFE if self._ja("satzzeichen_hilfe") else None
+            return (SATZZEICHEN_HILFE
+                    if (self._ja("satzzeichen_hilfe") and self._erkennungssprache() == "de")
+                    else None)
         return core.kappe_prompt_auf_fenster(gelernter_prompt()) or None
 
     def korrekturdatei_fachbegriffe(self):
@@ -1080,7 +1096,7 @@ class Diktat:
     def _endgueltig_erkennen(self, ton, erster=True):
         hilfe = self._erkennungshilfe() if erster else None
         segmente, _ = self.modell.transcribe(
-            ton, language=self.cfg["sprache"],
+            ton, language=self._erkennungssprache(),
             beam_size=self._zahl("beam_size", int(VORGABEN["beam_size"])),
             vad_filter=self._ja("vad_filter"),
             condition_on_previous_text=False,
@@ -1140,7 +1156,7 @@ class Diktat:
             if modell is None or not laeuft.is_set():
                 return []
             segmente, _ = modell.transcribe(
-                ton, language=self.cfg["sprache"], beam_size=1,
+                ton, language=self._erkennungssprache(), beam_size=1,
                 vad_filter=self._ja("vad_filter"),
                 condition_on_previous_text=False)
             return [(s.start, s.end, s.text) for s in segmente]

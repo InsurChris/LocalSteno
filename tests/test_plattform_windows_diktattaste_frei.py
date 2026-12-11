@@ -243,15 +243,21 @@ class Dialog(unittest.TestCase):
         self.assertEqual(self.o.tastennummer_aus_qt(m, 0x12, 0xE038, Qt.Key_Alt), VK_RMENU)
         self.assertEqual(self.o.tastennummer_aus_qt(m, 0x10, 0x36, Qt.Key_Shift), VK_RSHIFT)
         dlg = self.o.TasteFestlegenDialog(m)
-        self.assertIn('Windows-Taste', dlg.hinweis.text())
+        self.assertIn('Windows key' if sprache.englisch() else 'Windows-Taste', dlg.hinweis.text())
         self.assertNotIn('⌘', dlg.hinweis.text())
         dlg.taste_merken(VK_RMENU)
         self.assertIn('AltGr', dlg.gewaehlt.text())
         self.assertNotIn('⚠', dlg.gewaehlt.text())
         dlg.taste_merken(VK_Q, 'q')
         self.assertIn('⚠', dlg.gewaehlt.text())
+        if sprache.englisch():
+            self.assertIn('will no longer type', dlg.gewaehlt.text())
+            self.assertNotIn('Diese Taste tippt', dlg.gewaehlt.text())
         dlg.taste_merken(0x20, ' ')
         self.assertIn('⚠', dlg.gewaehlt.text())
+        if sprache.englisch():
+            self.assertIn('Space', dlg.gewaehlt.text())
+            self.assertNotIn('Leertaste', dlg.gewaehlt.text())
 
     def test_menue_bietet_eigene_taste(self):
         from PySide6.QtWidgets import QMenu

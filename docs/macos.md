@@ -6,7 +6,7 @@ Für LocalSteno brauchst du einen Mac mit Apple-Chip und macOS 14.2 oder neuer; 
 
 ## Einrichten
 
-1. Installiere Python 3.12 oder 3.13, zum Beispiel von [python.org](https://www.python.org/downloads/macos/).
+1. Installiere Python 3.11 bis 3.13 (empfohlen 3.12 oder 3.13), zum Beispiel von [python.org](https://www.python.org/downloads/macos/).
 2. Öffne das Terminal, wechsle in den Programmordner und starte `./packaging/macos/installieren.sh`.
 
 Das Skript baut auf deinem Mac die beiden Apps „Transkription“ und „Diktat“ und legt sie nach `~/Applications`. Das dauert einige Minuten. Hast du die Xcode-Werkzeuge mit dem SDK für macOS 26 installiert, kann zusätzlich Apple Intelligence Zusammenfassungen schreiben. Internet brauchst du nur für diese Einrichtung und den einmaligen Download des Erkennungsmodells; danach laufen beide Apps komplett offline.

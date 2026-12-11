@@ -6,7 +6,7 @@ LocalSteno läuft unter Windows 10 und 11 in der 64-Bit-Fassung. Administratorre
 
 ## Einrichten
 
-1. Installiere [Python](https://www.python.org/downloads/windows/) 3.12 oder 3.13 in der 64-Bit-Fassung (mit dem „py launcher“ oder im `PATH`).
+1. Installiere [Python](https://www.python.org/downloads/windows/) 3.11 bis 3.14 (empfohlen 3.12 oder 3.13) in der 64-Bit-Fassung (mit dem „py launcher“ oder im `PATH`).
 2. Leg den Programmordner an seinen endgültigen Platz, am besten nicht in einen synchronisierten Cloud-Ordner.
 3. Doppelklick auf `Installieren.cmd`. Falls Windows einen unbekannten Herausgeber meldet: Das liegt nur daran, dass die Datei nicht signiert ist.
 
@@ -22,9 +22,9 @@ Wähl als System-Ton das Gerät, über das dein Anruf tatsächlich läuft, also 
 
 Das Diktat erscheint als Punkt im Infobereich neben der Uhr. Halte die Diktattaste, sprich, lass los, und der Text steht im aktiven Fenster. Voreingestellt ist die Komma-Taste auf dem Ziffernblock. Mit einem Rechtsklick auf den Punkt und „Einstellungen → Diktattaste“ wählst du jede andere Taste; sie tippt dann in anderen Programmen nicht mehr ihr eigenes Zeichen.
 
-Das Diktat fügt über die Zwischenablage ein und stellt danach wieder her, was vorher darin war. Mit „Lange Diktate schon beim Sprechen erkennen“ arbeitet es abschnittsweise, sodass auch lange Diktate kurz nach dem Loslassen fertig sind. Über „Automatisch starten“ startet es mit Windows, auf Wunsch nur mit der Tastenerkennung, damit das Modell erst beim ersten Diktat Speicher belegt.
+Das Diktat fügt über die Zwischenablage ein und stellt danach wieder her, was vorher darin war. Mit „Lange Diktate schon beim Sprechen erkennen“ arbeitet es abschnittsweise, sodass auch lange Diktate kurz nach dem Loslassen fertig sind. Über „Mit Windows starten“ startet es mit Windows, auf Wunsch nur mit der Tastenerkennung, damit das Modell erst beim ersten Diktat Speicher belegt.
 
-**Lernfunktion.** Korrigier ein falsch erkanntes Wort im Text, markier die korrigierte Stelle und drück **Strg + Ziffernblock-Komma**. Im Fenster „Korrekturen lernen“ hakst du an, was künftig automatisch ersetzt werden soll; die Paare landen in `namenskorrekturen.txt` bzw. `personennamen.txt`.
+**Lernfunktion.** Korrigier ein falsch erkanntes Wort im Text, markier die korrigierte Stelle und drück **Strg + gewählte Diktattaste** (Standard: Strg + Ziffernblock-Komma; das Menü zeigt immer das aktive Kürzel an). Bei reinen Steuertasten (rechte Alt-, Strg- oder Windows-Taste) steht unter Windows kein Tastenkürzel fürs Lernen zur Verfügung. Im Fenster „Korrekturen lernen“ hakst du an, was künftig automatisch ersetzt werden soll; die Paare landen in `namenskorrekturen.txt` bzw. `personennamen.txt`.
 
 ## Wortlisten und Vorlagen
 
@@ -32,7 +32,7 @@ Der Knopf „Vorlagen …“ in der Live-Transkription öffnet `%LOCALAPPDATA%\L
 
 ## Optional: Sprecher-Nachlauf mit NVIDIA NeMo
 
-Mit einer NVIDIA-Grafikkarte kann LocalSteno die Sprecher nach dem Gespräch mit NVIDIA NeMo (`SortformerEncLabelModel`) noch einmal genauer zuordnen. Der Ton geht dabei nur über den Arbeitsspeicher an den Hilfsprozess und wird nicht als Datei gespeichert. Du brauchst dafür eine eigene Python-Umgebung mit NeMo und das Sortformer-Modell als `.nemo`-Datei. Trag beides in `%LOCALAPPDATA%\LocalSteno\nemotron-pfade.json` ein:
+Mit einer eigenen NeMo-Umgebung kann LocalSteno die Sprecher nach dem Gespräch mit NVIDIA NeMo (`SortformerEncLabelModel`) noch einmal genauer zuordnen. Der Ton geht dabei nur über den Arbeitsspeicher an den Hilfsprozess und wird nicht als Datei gespeichert; der Nachlauf rechnet speicherschonend auf dem Prozessor. Du brauchst dafür eine eigene Python-Umgebung mit NeMo und das Sortformer-Modell als `.nemo`-Datei. Trag beides in `%LOCALAPPDATA%\LocalSteno\nemotron-pfade.json` ein:
 
 ```json
 {
@@ -41,7 +41,7 @@ Mit einer NVIDIA-Grafikkarte kann LocalSteno die Sprecher nach dem Gespräch mit
 }
 ```
 
-Alternativ setzt du die Umgebungsvariablen `TRANSKRIPT_NEMOTRON_PY` und `TRANSKRIPT_NEMOTRON_MODELL`. Danach kannst du in der Live-Transkription „Sprecher nach dem Termin neu zuordnen“ anhaken. Fehlt etwas, bleibt der Haken ausgegraut; klappt der Nachlauf nicht, bleibt die bisherige Zuordnung erhalten.
+Alternativ setzt du die Umgebungsvariablen `TRANSKRIPT_NEMOTRON_PY` und `TRANSKRIPT_NEMOTRON_MODELL`. Danach kannst du in der Live-Transkription „Sprecher nach dem Termin neu zuordnen (NeMo)“ anhaken. Fehlt etwas, bleibt der Haken ausgegraut; klappt der Nachlauf nicht, bleibt die bisherige Zuordnung erhalten.
 
 ## Wenn etwas nicht klappt
 

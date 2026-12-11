@@ -85,6 +85,22 @@ class TestKorrekturFensterHinweis(unittest.TestCase):
         finally:
             sprache.aktuelle.cache_clear()
 
+    def test_warnungen_werden_uebersetzt(self):
+        from PySide6.QtWidgets import QLabel
+        paare = [lernen.Paar("123", "456", list(lernen.warnungen("123", "456", "123")))]
+        dlg = oberflaeche.KorrekturFenster(paare)
+        try:
+            warn_texte = [w.text() for w in dlg.findChildren(QLabel) if w.objectName() == "warnung" and w.text()]
+            self.assertGreaterEqual(len(warn_texte), 2)
+            for wt in warn_texte:
+                self.assertTrue(wt.startswith("⚠ "), wt)
+                if sprache.englisch():
+                    self.assertNotIn("kürzer", wt)
+                    self.assertNotIn("reine Zahl", wt)
+                    self.assertNotIn("steht auch in deiner", wt)
+        finally:
+            dlg.close()
+
 
 if __name__ == "__main__":
     unittest.main()

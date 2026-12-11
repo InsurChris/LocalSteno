@@ -95,5 +95,5 @@ fi
 printf '%s\n' '' "$(t 'Fertig. „Live-Transkription“ und „Diktat“ stehen jetzt im Anwendungsmenü.' 'Done. “Live-Transkription” and “Diktat” are now in the application menu.')" \
   "$(t 'Der Programmordner darf nicht verschoben werden; sonst dieses Skript noch einmal starten.' 'Do not move the program folder; otherwise run this script again.')"
 if [ "${XDG_SESSION_TYPE:-}" = wayland ]; then
-  printf '%s\n' "$(t 'Wayland erkannt: Damit das Diktat selbst einfügt, siehe docs/linux.md, Abschnitt „Einfügen unter Wayland“.' 'Wayland detected: for Dictation to paste by itself, see docs/linux.en.md, section “Pasting on Wayland”.')"
+  printf '%s\n' "$(t 'Wayland erkannt: Damit das Diktat selbst einfügt, siehe docs/linux.md, Abschnitt „Einfügen unter Wayland und X11“.' 'Wayland detected: for Dictation to paste by itself, see docs/linux.en.md, section “Pasting on Wayland and X11”.')"
 fi

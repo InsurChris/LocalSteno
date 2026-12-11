@@ -9,9 +9,11 @@ LocalSteno macht aus gesprochener Sprache Text, und zwar komplett auf deinem eig
 
 Beide Programme nutzen [Whisper](https://github.com/openai/whisper) und laufen unter Windows, macOS und Linux. Es gibt kein Konto, keine Cloud und keine Nutzungsstatistik.
 
+**Installieren:** [Windows](docs/windows.md) · [macOS](docs/macos.md) · [Linux](docs/linux.md) · [Übersicht & Modelle](#installation)
+
 ![Live-Transkription im Dunkelmodus mit einem erfundenen Gespräch](docs/bilder/live-transkription-de.png)
 
-> **Stand:** Vorabfassung 0.9.0. Windows, macOS und Linux (Ubuntu 26.04 LTS) wurden auf echten Geräten getestet: Unter Windows ist die volle Testreihe auf echter NVIDIA-Hardware durchgelaufen, am Mac ist alles auf Apple-Silicon geprüft (die Live-Sprechertrennung läuft über `sherpa-onnx`; der nachträgliche Sprecher-Nachlauf ist am Mac in diesem Stand noch gesperrt bzw. in Vorbereitung), und unter Linux ist der Handtest auf Ubuntu 26.04.1 LTS abgeschlossen (Live-Transkription mit mehreren Sprechern und NeMo-Nachlauf, Zusammenfassung, Word-Export, Offline-Betrieb, Diktat samt Wegwechsel und Lernfunktion; alle automatischen Linux-Tests sind grün). Unter Linux noch offen ist nur das Umschalten der Oberflächensprache von Hand (automatisch auf Englisch geprüft). Die Oberfläche gibt es auf Deutsch und Englisch, erkannt werden Deutsch, Englisch und viele weitere Sprachen.
+> **Stand:** Vorabfassung 0.9.0. Windows, macOS (Apple-Silicon) und Linux (Ubuntu 26.04 LTS) wurden auf echten Geräten getestet. Die Live-Sprechertrennung läuft auf allen drei Systemen über `sherpa-onnx`; der optionale nachträgliche Sprecher-Nachlauf ist am Mac in diesem Stand noch in Vorbereitung. Die Oberfläche gibt es auf Deutsch und Englisch, erkannt werden Deutsch, Englisch und viele weitere Sprachen.
 
 ## Internet nur zum Einrichten, danach offline
 
@@ -43,9 +45,9 @@ Das Diktat sitzt als kleiner Punkt im Infobereich bzw. in der Menüleiste und fu
 
 - **Deine eigene Taste.** Voreingestellt ist die Komma- bzw. Punkttaste auf dem Ziffernblock, am Mac zusätzlich fn + Löschen. Im Menü unter „Einstellungen → Diktattaste“ kannst du jede andere Taste festlegen, praktisch vor allem am Laptop ohne Ziffernblock. Unter Linux mit Wayland vergibt das System die Taste über einen Dialog; unter X11 und mit Leserecht auf die Tastatur gilt deine Wahl direkt (mehr dazu in der [Linux-Anleitung](docs/linux.md)).
 - **Lange Diktate.** Mit „Lange Diktate schon beim Sprechen erkennen“ arbeitet das Diktat abschnittsweise, während du noch sprichst. Dadurch steht der Text auch nach mehreren Minuten fast sofort da, wenn du loslässt.
-- **Deine Zwischenablage bleibt erhalten.** Das Diktat fügt über die Zwischenablage ein und stellt danach wieder her, was vorher darin war. Ist das Zielfenster inzwischen verschwunden, bleibt der Text in der Zwischenablage, damit nichts verloren geht.
-- **Lernfunktion.** Hat Whisper ein Wort falsch verstanden, korrigierst du es im Text, markierst die korrigierte Stelle und drückst unter Windows **Strg + Ziffernblock-Komma**; unter Linux vergibt das System dafür ein eigenes Tastenkürzel (Vorschlag Strg + F9; auf dem direkten `evdev`-Weg gilt ebenfalls **Strg + Diktattaste**), und am Mac drückst du **Control + Diktattaste** oder wählst im Menü „Korrektur aus Markierung lernen“. Das Diktat vergleicht deine Markierung mit dem letzten Diktat und zeigt die gefundenen Paare im Fenster „Korrekturen lernen“. Was du abhakst, landet automatisch in der passenden Wortliste (`namenskorrekturen.txt` für Begriffe, `personennamen.txt` für Namen) und wird ab dann selbstständig ersetzt, im Diktat wie in der Live-Transkription.
-- **Datenschutz.** Ton und Text deiner Diktate werden standardmäßig sofort verworfen. Wenn du sie zur Fehlersuche ein paar Tage aufheben willst, musst du das im Menü ausdrücklich einschalten.
+- **Deine Zwischenablage bleibt erhalten.** Das Diktat fügt über die Zwischenablage ein und stellt danach den vorherigen Inhalt wieder her (unter Linux den vorherigen **Textinhalt**; Bilder oder Dateien aus der Zwischenablage bleiben unter Linux nicht erhalten). Ist das Zielfenster inzwischen verschwunden, bleibt der Text in der Zwischenablage, damit nichts verloren geht.
+- **Lernfunktion.** Hat Whisper ein Wort falsch verstanden, korrigierst du es im Text, markierst die korrigierte Stelle und drückst unter Windows **Strg + gewählte Diktattaste** (Standard: Strg + Ziffernblock-Komma; bei reinen Steuertasten wie rechter Alt-, Strg- oder Windows-Taste steht unter Windows kein Tastenkürzel fürs Lernen zur Verfügung). Unter Linux vergibt das System dafür ein eigenes Tastenkürzel (Vorschlag Strg + F9; auf dem direkten `evdev`-Weg gilt ebenfalls **Strg + Diktattaste**, außer bei einer Strg-Taste als Diktattaste), und am Mac drückst du **Control + Diktattaste** oder wählst im Menü „Korrektur aus Markierung lernen“. Das Diktat vergleicht deine Markierung mit dem letzten Diktat und zeigt die gefundenen Paare im Fenster „Korrekturen lernen“. Was du abhakst, landet automatisch in der passenden Wortliste (`namenskorrekturen.txt` für Begriffe, `personennamen.txt` für Namen) und wird ab dann selbstständig ersetzt, im Diktat wie in der Live-Transkription.
+- **Datenschutz.** Standardmäßig werden keine Diktat-Tondateien oder Diktatprotokolle auf der Festplatte gespeichert. Für die Lernfunktion bleibt der letzte Text standardmäßig bis zu 10 Minuten im Arbeitsspeicher (im Menü abschaltbar). Wenn du Ton und Text zur Fehlersuche ein paar Tage auf der Festplatte aufheben willst, musst du das im Menü ausdrücklich einschalten.
 
 ## Wortlisten und eigene Vorlagen
 
@@ -68,7 +70,7 @@ Alles, was du an LocalSteno anpassen kannst, liegt als einfache Textdatei in dei
 ## Sprechertrennung
 
 - **Standard (alle Systeme):** Die Live-Sprechertrennung unterscheidet mehrere Stimmen im System-Ton mit [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) und einem kleinen Sprechermodell (3D-Speaker, rund 40 MB). Das Modell wird beim ersten Einschalten geladen und gegen eine feste Prüfsumme geprüft. Das läuft auf jedem Rechner, auch ohne Grafikkarte.
-- **Optionaler Nachlauf (Windows und Linux mit NVIDIA-Grafikkarte):** Nach dem Gespräch kann NVIDIA NeMo mit dem Modell `SortformerEncLabelModel` die Sprecher noch einmal genauer zuordnen. Der Ton geht dabei über einen Puffer im Arbeitsspeicher (`stdin`) an den Hilfsprozess und wird nie als Datei auf die Festplatte geschrieben. Den Nachlauf schaltest du frei, indem du LocalSteno eine eigene NeMo-Umgebung zeigst: entweder mit der Datei `nemotron-pfade.json` im Datenordner, die `python` und `modell` nennt, oder über die Umgebungsvariablen `TRANSKRIPT_NEMOTRON_PY` und `TRANSKRIPT_NEMOTRON_MODELL`. Ein Beispiel steht in den Anleitungen für [Windows](docs/windows.md) und [Linux](docs/linux.md). Klappt der Nachlauf nicht, bleibt die Live-Zuordnung einfach erhalten.
+- **Optionaler Nachlauf mit NVIDIA NeMo (Windows und Linux):** Nach dem Gespräch kann NVIDIA NeMo mit dem Modell `SortformerEncLabelModel` die Sprecher noch einmal genauer zuordnen. Der Ton geht dabei über einen Puffer im Arbeitsspeicher (`stdin`) an den Hilfsprozess und wird nie als Datei auf die Festplatte geschrieben; der Nachlauf rechnet speicherschonend auf dem Prozessor (die Freischaltung setzt aktuell eine lokal eingerichtete NeMo-Umgebung, unter Linux mit CUDA-fähiger NVIDIA-Grafikkarte, voraus). Du zeigst LocalSteno diese Umgebung über `nemotron-pfade.json` im Datenordner (`python` und `modell`) oder die Umgebungsvariablen `TRANSKRIPT_NEMOTRON_PY` und `TRANSKRIPT_NEMOTRON_MODELL`. Ein Beispiel steht in den Anleitungen für [Windows](docs/windows.md) und [Linux](docs/linux.md). Klappt der Nachlauf nicht, bleibt die Live-Zuordnung einfach erhalten.
 - **macOS:** Hier läuft in diesem Stand nur die Live-Sprechertrennung; ein nachträglicher Sprecher-Nachlauf ohne Tondatei auf der Festplatte ist am Mac derzeit noch gesperrt bzw. in Vorbereitung.
 
 ## Installation
@@ -77,9 +79,9 @@ Lade das Repository als ZIP herunter oder klone es mit `git clone`, und leg den 
 
 | System | Voraussetzung | Einrichten | Anleitung |
 |---|---|---|---|
-| Windows 10/11 | Python 3.11 bis 3.14 | `Installieren.cmd` doppelklicken | [docs/windows.md](docs/windows.md) |
-| macOS 14.2 oder neuer, Apple-Chip | Python 3.11 bis 3.13 | `packaging/macos/installieren.sh` | [docs/macos.md](docs/macos.md) |
-| Linux (Ubuntu 24.04 / 26.04 LTS) | Python 3.11 bis 3.14 | `packaging/linux/installieren.sh` | [docs/linux.md](docs/linux.md) |
+| Windows 10/11 | Python 3.11 bis 3.14 (empfohlen 3.12 oder 3.13) | `Installieren.cmd` doppelklicken | [docs/windows.md](docs/windows.md) |
+| macOS 14.2 oder neuer, Apple-Chip | Python 3.11 bis 3.13 (empfohlen 3.12 oder 3.13) | `packaging/macos/installieren.sh` | [docs/macos.md](docs/macos.md) |
+| Linux (Ubuntu 24.04 / 26.04 LTS) | Python 3.11 bis 3.14 (empfohlen 3.12 oder 3.13) | `packaging/linux/installieren.sh` | [docs/linux.md](docs/linux.md) |
 
 Die Pakete brauchen rund 1 bis 2 GB, am Mac mit den beiden gebauten Apps rund 5 GB. Dazu kommt das Erkennungsmodell:
 
@@ -92,7 +94,7 @@ Die Pakete brauchen rund 1 bis 2 GB, am Mac mit den beiden gebauten Apps rund 5 
 
 Ohne Grafikkarte rechnet der Prozessor. Das klappt, dauert aber länger.
 
-**Sprache der Oberfläche.** LocalSteno richtet sich nach deiner Systemsprache: Deutsch auf deutschen Systemen, sonst Englisch. Umstellen kannst du in der Live-Transkription unter „Oberfläche“ und im Diktat-Menü unter „Sprache der Oberfläche“; die Wahl gilt ab dem nächsten Start für beide Programme. Zusammenfassungen schreibt LocalSteno in der Sprache der Oberfläche.
+**Sprache der Oberfläche und Erkennungssprache.** LocalSteno richtet sich nach deiner Systemsprache: Deutsch auf deutschen Systemen, sonst Englisch. Umstellen kannst du die Oberfläche in der Live-Transkription unter „Oberfläche“ und im Diktat-Menü unter „Sprache der Oberfläche“; die Wahl gilt ab dem nächsten Start für beide Programme. Die Erkennungssprache startet passend zur Oberflächensprache und lässt sich in der Live-Transkription („Sprache“) wie im Diktat-Menü („Einstellungen → Erkennungssprache“) unabhängig umstellen und dauerhaft speichern. Zusammenfassungen schreibt LocalSteno in der Sprache der Oberfläche.
 
 ## Datenschutz und Recht
 

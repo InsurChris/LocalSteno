@@ -4949,7 +4949,7 @@ class TranscriptSession:
             unassigned = sum(label.endswith(nemotron_session.UNASSIGNED_SUFFIX) for label in labels.values())
             notice = (('Sprecher nach dem Termin mit FluidAudio neu zugeordnet.'
                        if _sys.platform == 'darwin' else
-                       'Sprecher nach dem Termin mit Nemotron neu zugeordnet (CPU).')
+                       'Sprecher nach dem Termin mit NeMo neu zugeordnet (CPU).')
                       + nemotron_session.unassigned_note(unassigned))
             nemotron_session.apply_labels(self, entries, labels, notice)
             result = {'ok': True, 'reason': 'neu zugeordnet',
@@ -4957,7 +4957,7 @@ class TranscriptSession:
                       'unassigned': unassigned}
         except Exception as exc:
             result['reason'] = {
-                FileNotFoundError: 'Nemotron-Umgebung fehlt',
+                FileNotFoundError: 'NeMo-Umgebung fehlt',
                 TimeoutError: 'Zeitdeckel von zehn Minuten erreicht',
                 InterruptedError: 'abgebrochen',
             }.get(type(exc), 'Neuzuordnung fehlgeschlagen ('+type(exc).__name__+')')
@@ -4968,7 +4968,7 @@ class TranscriptSession:
             self.nemotron_result = result
             notice = (('Sprecher mit FluidAudio neu zugeordnet.'
                        if _sys.platform == 'darwin' else
-                       'Sprecher mit Nemotron neu zugeordnet.') if result['ok'] else
+                       'Sprecher mit NeMo neu zugeordnet.') if result['ok'] else
                       'Sprecher unveraendert: '+result['reason']+'.')
             if result['ok']:
                 notice += nemotron_session.unassigned_note(result.get('unassigned', 0))

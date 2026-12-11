@@ -181,7 +181,7 @@ class KorrekturFenster(QDialog):
             hinweis.setObjectName("leise")
             innen.addWidget(hinweis)
         for text in paar.warnungen:
-            warnung = QLabel("⚠ " + text)
+            warnung = QLabel("⚠ " + sprache.tr(text))
             warnung.setObjectName("warnung")
             warnung.setWordWrap(True)
             innen.addWidget(warnung)
@@ -239,6 +239,8 @@ AUSWAHLEN = (
     ("Ton und Text aufheben (nur dieser Mac)" if sys.platform == "darwin"
      else "Ton und Text aufheben (nur dieser PC)", "nutzung_aufheben_tage",
      (("aus – sofort löschen", "0"), ("3 Tage", "3"), ("7 Tage", "7"), ("30 Tage", "30"))),
+    ("Erkennungssprache", "sprache",
+     (("Deutsch", "de"), ("English", "en"), ("Automatisch", "auto"))),
 )
 _OBEN, _UNTEN = AUSWAHLEN[:3], AUSWAHLEN[3:]
 AUTOSTART_OPTIONEN = (("Aus", "aus"),
@@ -248,13 +250,45 @@ SCHALTER = (
     ("Live-Vorschau beim Diktieren", "vorschau"),
     ("Lange Diktate schon beim Sprechen erkennen", "abschnitte_vorab"),
     ("Signalton", "signalton"),
-    ("Lernen per Strg + Ziffernblock-Komma", "korrektur_lernen"),
+    ("Lernen per Strg + Diktattaste", "korrektur_lernen"),
     ("Modell erst beim ersten Diktat laden (ab nächstem Start)", "modell_erst_bei_bedarf"),
 )
 if sys.platform == "darwin":
     # Mac: kein Ziffernblock noetig - Control + Diktattaste (jede gewaehlte Taste) oder Menuepunkt
     SCHALTER = tuple(("Lernen per Control + Diktattaste", s) if s == "korrektur_lernen" else (t, s)
                      for t, s in SCHALTER)
+
+
+def lernen_schalter_text(diktat, hk=None, plattform=None):
+    """Ehrliche Beschriftung des Lern-Schalters passend zur aktuellen Diktattaste."""
+    plat = plattform or sys.platform
+    if plat == "darwin":
+        return "Lernen per Control + Diktattaste"
+    taste = getattr(diktat, "taste", None)
+    if plat.startswith("linux") and getattr(taste, "backend", None) in ("portal", "portal-wartet"):
+        return "Lernen per Portal-Kürzel (Standard: Strg + F9)"
+    hk = hk if hk is not None else _hotkey_modul()
+    if hk is None:
+        return "Lernen per Strg + Diktattaste"
+    aktuell = str(diktat.cfg.get("diktattaste", "")).strip().lower()
+    zeichen = str(diktat.cfg.get("diktattaste_zeichen", ""))
+    if plat == "win32":
+        tasten_map = getattr(hk, "DIKTATTASTEN", {}) or {}
+        eintrag = tasten_map.get(aktuell)
+        frei = getattr(hk, "freie_nummer", lambda _w: None)(aktuell)
+        ist_sonder = (bool(eintrag[2]) if eintrag and len(eintrag) > 2
+                      else (frei in getattr(hk, "SONDERTASTEN_NUMMERN", ())))
+        if ist_sonder:
+            return "Lernen (mit dieser Steuertaste kein Kürzel)"
+    elif plat.startswith("linux"):
+        frei = getattr(hk, "freie_nummer", lambda _w: None)(aktuell)
+        if aktuell == "rechte_strg" or frei in getattr(hk, "STRG_CODES", ()):
+            return "Lernen (mit dieser Steuertaste kein Kürzel)"
+    name_fn = getattr(hk, "diktattaste_name", None)
+    if name_fn is None:
+        return "Lernen per Strg + Diktattaste"
+    name = name_fn(aktuell, zeichen) if getattr(hk, "FREIE_TASTE", False) else name_fn(aktuell)
+    return f"Lernen per Strg + {name}"
 
 
 def diktattasten():
@@ -471,12 +505,20 @@ def menue_bauen(menue, diktat, beenden=None, fassung=""):
         wahl_menue(titel, schluessel, optionen)
     einstellungen.addSeparator()
     for anzeige, schluessel in SCHALTER:
-        a = QAction(anzeige, einstellungen, checkable=True)
+        text = lernen_schalter_text(diktat) if schluessel == "korrektur_lernen" else anzeige
+        a = QAction(text, einstellungen, checkable=True)
         a.setChecked(diktat._ja(schluessel))
         a.toggled.connect(lambda an, s=schluessel:
                           diktat.einstellung_setzen(s, "ja" if an else "nein"))
         einstellungen.addAction(a)
         aktionen[(schluessel, None)] = a
+
+    def _lernen_text_auffrischen():
+        a = aktionen.get(("korrektur_lernen", None))
+        if a is not None:
+            a.setText(lernen_schalter_text(diktat))
+
+    einstellungen.aboutToShow.connect(_lernen_text_auffrischen)
     auto_menue = einstellungen.addMenu(
         "Mit Windows starten" if sys.platform == "win32" else "Automatisch starten")
     auto_gruppe = QActionGroup(auto_menue)

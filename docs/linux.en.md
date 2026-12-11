@@ -2,14 +2,14 @@
 
 *[Deutsche Fassung](linux.md)*
 
-> **Tested on a real computer with Ubuntu 26.04.1 LTS.** The hands-on test covered live transcription with several speakers and NeMo post-processing, summary, Word export, offline use, dictation including key-path switching and learning; all automated Linux tests are green. Only switching the interface language by hand remains to be checked (automated English tests pass). Your feedback using the [test checklist](linux-testcheckliste.en.md) still helps a lot.
+> **Tested on a real computer with Ubuntu 26.04.1 LTS.** Live transcription with several speakers and NeMo post-processing, summary, Word export, offline use, dictation and learning have all been tested. Your feedback using the [test checklist](linux-testcheckliste.en.md) still helps a lot.
 
-The targets are Ubuntu 24.04 LTS and 26.04 LTS with GNOME on x86_64 (glibc 2.34 or later). Other distributions work too if you install the equivalents of the packages listed below.
+The targets are Ubuntu 24.04 LTS and 26.04 LTS with GNOME on x86_64 (glibc 2.34 or later, Python 3.11 to 3.14, recommended: 3.12 or 3.13). Other distributions work too if you install the equivalents of the packages listed below.
 
 ## Set up
 
 ```sh
-cd localsteno
+cd LocalSteno
 ./packaging/linux/installieren.sh
 ```
 
@@ -31,17 +31,17 @@ PulseAudio or PipeWire with `pipewire-pulse` is needed; Ubuntu 24.04 and 26.04 s
 
 Dictation works on the “hold the key, speak, let go” principle and pastes the text into the active window. How it gets the key depends on your session and permissions:
 
-1. **GlobalShortcuts portal (Wayland, default without the `input` group):** the desktop asks once which key should apply; F9 is suggested, and Ctrl + F9 for learning. No special rights are needed. The desktop has to offer the portal, as far as we know GNOME 48 and later, KDE Plasma and Hyprland. Ubuntu 24.04 ships GNOME 46, where the next ways apply. Ubuntu 26.04 ships a GNOME with the portal. There you change the key later under “Settings → Apps → Diktat → Global Shortcuts”; the “Dictation key” menu item of dictation opens exactly this page.
+1. **GlobalShortcuts portal (Wayland, default without the `input` group):** the desktop asks once which key should apply; F9 is suggested, and Ctrl + F9 for learning. No special rights are needed. The desktop has to offer the portal, as far as we know GNOME 48 and later, KDE Plasma and Hyprland. Ubuntu 24.04 ships GNOME 46, where one of the following options applies. Ubuntu 26.04 ships a GNOME with the portal. There you change the key later under “Settings → Apps → Dictation → Global Shortcuts”; the “Dictation key” menu item of dictation opens exactly this page.
 2. **Read the keyboard directly (evdev):** only if your user is in the group `input`. When `/dev/input` is readable, LocalSteno automatically uses this path for standalone modifier keys (Right Ctrl, Right Alt, Right Super) because GNOME does not accept them in the portal; keys that type a character (such as the numpad decimal key) stay on the portal instead so holding them does not type characters into the active window. Switching the key in the menu switches automatically between portal and direct reading; set `LOCALSTENO_TASTATUR_DIREKT=0` to always force the portal. **Note:** Under `evdev`, LocalSteno does not suppress the key — so the Super key also opens the GNOME overview/search.
 3. **Your own shortcut:** in the system settings, assign a shortcut to `<program folder>/packaging/linux/diktat-toggle`. Press once to start dictation, press again to stop it.
 
-We recommend way 1 or 3. The group `input` (`sudo usermod -aG input "$USER"`, then log in again) allows *every* program you start to read all keystrokes. LocalSteno itself never runs with administrator rights.
+We recommend option 1 or 3. The group `input` (`sudo usermod -aG input "$USER"`, then log in again) allows *every* program you start to read all keystrokes. LocalSteno itself never runs with administrator rights.
 
-With “Recognise long dictations while speaking”, dictation works section by section, so even long texts are ready shortly after you let go. **Learning:** correct a misheard word, select the corrected passage and press the learning shortcut (suggested via the portal: Ctrl + F9; on the direct `evdev` path: **Ctrl + dictation key**). Whatever you tick in the “Learn corrections” window is added to `namenskorrekturen.txt` or `personennamen.txt`.
+With “Recognise long dictations while speaking”, dictation works section by section, so even long texts are ready shortly after you let go. **Learning:** correct a misheard word, select the corrected passage and press the learning shortcut (suggested via the portal: Ctrl + F9; on the direct `evdev` path: **Ctrl + dictation key**, unless a Ctrl key is your dictation key). Whatever you tick in the “Learn corrections” window is added to `namenskorrekturen.txt` or `personennamen.txt`.
 
 ## Pasting on Wayland and X11
 
-On X11, `xdotool` pastes the text. On every path, dictation afterwards restores what was on the clipboard before. Wayland does not allow normal programs to send keystrokes. On Sway or Hyprland, `wtype` helps. On GNOME, this script sets up the right to create a virtual keyboard:
+On X11, `xdotool` pastes the text. On every path, dictation afterwards restores the previous **text content** of the clipboard (images or files on the clipboard are not preserved on Linux). Wayland does not allow normal programs to send keystrokes. On Sway or Hyprland, `wtype` helps. On GNOME, this script sets up the right to create a virtual keyboard:
 
 ```sh
 ./packaging/linux/rechte-einfuegen.sh              # undo: --entfernen
@@ -57,7 +57,7 @@ The “Templates …” button in live transcription opens `~/.local/share/Local
 
 ## Optional: speaker post-processing with NVIDIA NeMo
 
-With an NVIDIA graphics card, LocalSteno can assign speakers again more precisely after the conversation, using NVIDIA NeMo (`SortformerEncLabelModel`). The audio only travels through memory to the helper process and is not saved as a file. You need a separate Python environment with NeMo and the Sortformer model as a `.nemo` file. Tested is NeMo from the `main` branch of the GitHub repository `NVIDIA-NeMo/Speech`, not the PyPI release 3.0.0, together with the model `diar_streaming_sortformer_4spk-v2.1`. Enter both in `~/.local/share/LocalSteno/nemotron-pfade.json`:
+With a CUDA-capable NVIDIA graphics card and a local NeMo environment, LocalSteno can assign speakers again more precisely after the conversation, using NVIDIA NeMo (`SortformerEncLabelModel`). The audio only travels through memory to the helper process and is not saved as a file; post-processing runs memory-friendly on the CPU (enabling it on Linux currently checks for a CUDA-capable NVIDIA graphics card). You need a separate Python environment with NeMo and the Sortformer model as a `.nemo` file. We tested NeMo from the `main` branch of the GitHub repository `NVIDIA-NeMo/Speech`, not the PyPI release 3.0.0, together with the model `diar_streaming_sortformer_4spk-v2.1`. Enter both in `~/.local/share/LocalSteno/nemotron-pfade.json`:
 
 ```json
 {
@@ -66,7 +66,7 @@ With an NVIDIA graphics card, LocalSteno can assign speakers again more precisel
 }
 ```
 
-Alternatively set the environment variables `TRANSKRIPT_NEMOTRON_PY` and `TRANSKRIPT_NEMOTRON_MODELL`. You can then tick “Reassign speakers after the meeting”. If post-processing fails, the previous assignment is kept.
+Alternatively set the environment variables `TRANSKRIPT_NEMOTRON_PY` and `TRANSKRIPT_NEMOTRON_MODELL`. You can then tick “Reassign speakers after the meeting (NeMo)”. If post-processing fails, the previous assignment is kept.
 
 ## Other differences
 

@@ -215,7 +215,7 @@ class Diktattaste:
         if rueckruf: rueckruf()
         if self.backend in ('portal','portal-wartet') and wert!=DIKTATTASTE_STANDARD and not self._dialog_offen and not _tastatur_lesbar():
             self._hinweis('Die Diktattaste legt hier das Tastenkürzel-Portal fest: '
-                          'Systemeinstellungen → Tastatur → Tastenkürzel → Diktat. '
+                          'Einstellungen → Apps → Diktat → Globale Tastenkürzel. '
                           f'Gespeichert ist „{diktattaste_name(wert)}“; sie gilt, sobald das '
                           'Diktat die Tastatur direkt liest (Gruppe input).')
         if self.backend and self._direkt_gewuenscht()!=(self.backend=='evdev') and _tastatur_lesbar():

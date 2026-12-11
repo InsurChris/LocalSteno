@@ -2,16 +2,18 @@
 
 *[Deutsche Fassung](README.md)* · **Full guide as PDF: [LocalSteno-Guide-EN.pdf](docs/LocalSteno-Guide-EN.pdf)** · [Anleitung auf Deutsch (PDF)](docs/LocalSteno-Anleitung-DE.pdf)
 
-LocalSteno turns speech into text entirely on your own computer. It consists of two equal programs that share settings, word lists and recognition models:
+LocalSteno turns speech into text entirely on your own computer. It consists of two companion apps that share settings, word lists and recognition models:
 
 - **Live transcription** writes down conversations as they happen. Your own voice comes in through the microphone (“Me”), the other side's voice through the sound your computer plays (“Other side”), for example from a video call. If you like, a local language model summarises the conversation afterwards.
 - **Dictation** types for you in any program: hold a key, speak, let go, and the text appears in the active window.
 
 Both programs use [Whisper](https://github.com/openai/whisper) and run on Windows, macOS and Linux. There is no account, no cloud and no usage tracking.
 
+**Install:** [Windows](docs/windows.en.md) · [macOS](docs/macos.en.md) · [Linux](docs/linux.en.md) · [Overview & models](#install)
+
 ![Live transcription in dark mode with an invented conversation](docs/bilder/live-transkription-en.png)
 
-> **Status:** pre-release 0.9.0. Windows, macOS and Linux (Ubuntu 26.04 LTS) have been tested on real hardware: on Windows the full test suite has passed on real NVIDIA hardware, on a Mac everything has been tested on Apple silicon (live speaker separation runs via `sherpa-onnx`; post-meeting speaker reassignment is still disabled / in preparation on macOS in this release), and on Linux the hands-on test on Ubuntu 26.04.1 LTS is complete (live transcription with several speakers and NeMo post-processing, summary, Word export, offline use, dictation including key-path switching and learning; all automated Linux tests are green). On Linux, only switching the interface language by hand remains to be checked (automated English tests pass). The interface is available in English and German; English, German and many other languages are recognised.
+> **Status:** pre-release 0.9.0. Windows, macOS (Apple silicon) and Linux (Ubuntu 26.04 LTS) have been tested on real hardware. Live speaker separation runs via `sherpa-onnx` on all three platforms; optional post-meeting speaker reassignment is still in preparation on macOS in this release. The interface is available in English and German; English, German and many other languages are recognised.
 
 ## Internet for setup only, offline afterwards
 
@@ -21,16 +23,16 @@ Everyday use is then completely offline: live transcription, dictation and summa
 
 ## Live transcription
 
-After starting, choose the microphone and system audio. The two level bars show immediately whether sound arrives. Once you have ticked that everyone involved agrees, recording starts and the transcript fills up line by line, split into “Me” and “Other side”. LocalSteno saves it continuously as a Markdown file in your documents folder; you don't have to do anything for that. LocalSteno only remembers the consent tick if you explicitly click “Save settings”; it is then already set at the next start. After every recording it is cleared again.
+After starting, choose the microphone and system audio. The two level bars show immediately whether audio is coming in. Once you have ticked that everyone involved agrees, recording starts and the transcript fills up line by line, split into “Me” and “Other side”. LocalSteno saves it continuously as a Markdown file in your documents folder; you don't have to do anything for that. LocalSteno only remembers the consent checkbox if you explicitly click “Save settings”; it is then already set at the next start. After every recording it is cleared again.
 
 After stopping you can have a **summary** created. The type of conversation (meeting, consultation, training, task list, e-mail draft, phone note) determines the structure, and an **extra instruction** controls only this one summary, for example “Only what concerns the schedule”. LocalSteno checks the summary against the transcript and marks numbers, years and dates that do not appear there. Invented approvals or agreements cause the summary to be discarded and created again.
 
 LocalSteno can also:
 
 - transcribe existing audio and video files,
-- tell several people apart in the system audio (other side A, B, C …),
+- tell several people apart in the system audio (Other side A, B, C …),
 - filter out sentences Whisper invents during pauses,
-- create a smoothed, easy-to-read version next to the original transcript,
+- create a cleaned-up, easy-to-read transcript alongside the original transcript,
 - export to Word, Markdown and text.
 
 **Conversations in the same room.** A meeting in one room can be transcribed as well: everyone then speaks into the one microphone. Speaker separation is not yet mature in this case, because all voices arrive on the same audio track. For conversations on screen, LocalSteno separates cleanly, because microphone and system audio are two separate channels.
@@ -41,11 +43,11 @@ Dictation sits as a small dot in the system tray or menu bar. It works on the pu
 
 ![Dictation in dark mode: menu, settings and the “Learn corrections” window](docs/bilder/diktat-en.png)
 
-- **Your own key.** The default is the decimal key on the number pad, on a Mac also fn + Delete. In the menu under “Settings → Dictation key” you can choose any other key, which helps especially on laptops without a number pad. On Linux with Wayland, the system assigns the key through a dialog; on X11 and with read access to the keyboard, the chosen key applies directly (details in the [Linux guide](docs/linux.en.md)).
+- **Custom key.** The default is the decimal key on the number pad, on a Mac also fn + Delete. In the menu under “Settings → Dictation key” you can choose a custom key, which helps especially on laptops without a number pad. On Linux with Wayland, the system assigns the key through a dialog; on X11 and with read access to the keyboard, the chosen key applies directly (details in the [Linux guide](docs/linux.en.md)).
 - **Long dictations.** With “Recognise long dictations while speaking”, dictation works section by section while you are still talking. After you let go, even several minutes of text appear almost instantly.
-- **Pasting without losing the clipboard.** Dictation pastes via the clipboard and restores its previous content afterwards. If the target window has disappeared in the meantime, the text stays on the clipboard so nothing is lost.
-- **Learning.** If Whisper misheard a word, correct it in the text, select the corrected passage and press **Ctrl + keypad decimal** on Windows; on Linux the system assigns a shortcut of its own (suggested: Ctrl + F9; on the direct `evdev` path **Ctrl + dictation key** works too), and on a Mac you press **Control + dictation key** or choose “Learn correction from selection” in the menu. Dictation compares your selection with the last dictation and shows the pairs it found in the “Learn corrections” window. Whatever you tick is added automatically to the right word list (`namenskorrekturen.txt` for terms, `personennamen.txt` for names) and replaced by itself from then on, in dictation and in live transcription.
-- **Privacy.** Audio and text of dictations are discarded immediately by default. If you want to keep them for a few days for troubleshooting, you have to switch that on explicitly in the menu.
+- **Pasting without losing the clipboard.** Dictation pastes via the clipboard and restores its previous content afterwards (on Linux, the previous **text content**; images or files on the clipboard are not preserved on Linux). If the target window has disappeared in the meantime, the text stays on the clipboard so nothing is lost.
+- **Learning.** If Whisper misheard a word, correct it in the text, select the corrected passage and press **Ctrl + your chosen dictation key** on Windows (default: Ctrl + keypad decimal; with standalone modifier keys such as Right Alt, Right Ctrl or Windows key, no learning shortcut is available on Windows). On Linux the system assigns a shortcut of its own (suggested: Ctrl + F9; on the direct `evdev` path **Ctrl + dictation key** works too, unless a Ctrl key is your dictation key), and on a Mac you press **Control + dictation key** or choose “Learn correction from selection” in the menu. Dictation compares your selection with the last dictation and shows the pairs it found in the “Learn corrections” window. Whatever you tick is added automatically to the right word list (`namenskorrekturen.txt` for terms, `personennamen.txt` for names) and automatically corrected from then on, in dictation and in live transcription.
+- **Privacy.** By default, no dictation audio files or dictation logs are written to disk. For the learning feature, the last dictated text stays in memory for up to 10 minutes by default (can be switched off in the menu). If you want to keep audio and text on disk for a few days for troubleshooting, you have to switch that on explicitly in the menu.
 
 ## Word lists and your own templates
 
@@ -68,7 +70,7 @@ Everything you can customise is a plain text file in your user folder. The **“
 ## Speaker separation
 
 - **Standard (all systems):** live speaker separation tells several voices in the system audio apart using [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) and a small speaker model (3D-Speaker, about 40 MB). The model is downloaded the first time you switch the feature on and checked against a fixed checksum. This runs on any computer, even without a graphics card.
-- **Optional post-processing (Windows and Linux with an NVIDIA graphics card):** after the conversation, NVIDIA NeMo with the model `SortformerEncLabelModel` can assign speakers again more precisely. The audio is passed to the helper process through an in-memory buffer (`stdin`) and never written to disk as a file. To enable post-processing, point LocalSteno to a NeMo environment of its own: either with the file `nemotron-pfade.json` in the data folder, which names `python` and `modell`, or with the environment variables `TRANSKRIPT_NEMOTRON_PY` and `TRANSKRIPT_NEMOTRON_MODELL`. The [Windows](docs/windows.en.md) and [Linux](docs/linux.en.md) guides show an example. If post-processing fails, the live assignment is simply kept.
+- **Optional post-processing with NVIDIA NeMo (Windows and Linux):** after the conversation, NVIDIA NeMo with the model `SortformerEncLabelModel` can assign speakers again more precisely. The audio is passed to the helper process through an in-memory buffer (`stdin`) and never written to disk as a file; post-processing runs memory-friendly on the CPU (enabling it currently requires a local NeMo environment, with a CUDA-capable NVIDIA graphics card on Linux). Point LocalSteno to this environment with `nemotron-pfade.json` in the data folder (`python` and `modell`) or with the environment variables `TRANSKRIPT_NEMOTRON_PY` and `TRANSKRIPT_NEMOTRON_MODELL`. The [Windows](docs/windows.en.md) and [Linux](docs/linux.en.md) guides show an example. If post-processing fails, the live assignment is simply kept.
 - **macOS:** only live speaker separation is active here in this release; post-meeting speaker reassignment without an audio file on disk is still disabled / in preparation for macOS.
 
 ## Install
@@ -77,9 +79,9 @@ Download the repository as a ZIP or clone it with `git clone`, and put the folde
 
 | System | You need | Set up | Guide |
 |---|---|---|---|
-| Windows 10/11 | Python 3.11 to 3.14 | double-click `Installieren.cmd` | [docs/windows.en.md](docs/windows.en.md) |
-| macOS 14.2 or later, Apple silicon | Python 3.11 to 3.13 | `packaging/macos/installieren.sh` | [docs/macos.en.md](docs/macos.en.md) |
-| Linux (Ubuntu 24.04 / 26.04 LTS) | Python 3.11 to 3.14 | `packaging/linux/installieren.sh` | [docs/linux.en.md](docs/linux.en.md) |
+| Windows 10/11 | Python 3.11 to 3.14 (recommended: 3.12 or 3.13) | double-click `Installieren.cmd` | [docs/windows.en.md](docs/windows.en.md) |
+| macOS 14.2 or later, Apple silicon | Python 3.11 to 3.13 (recommended: 3.12 or 3.13) | `packaging/macos/installieren.sh` | [docs/macos.en.md](docs/macos.en.md) |
+| Linux (Ubuntu 24.04 / 26.04 LTS) | Python 3.11 to 3.14 (recommended: 3.12 or 3.13) | `packaging/linux/installieren.sh` | [docs/linux.en.md](docs/linux.en.md) |
 
 The packages take about 1 to 2 GB, on a Mac about 5 GB including the two apps it builds. The recognition model comes on top:
 
@@ -92,7 +94,7 @@ The packages take about 1 to 2 GB, on a Mac about 5 GB including the two apps it
 
 Without a graphics card the processor does the work. That works, but takes longer.
 
-**Interface language.** LocalSteno follows the system language: German on German systems, English everywhere else. You can switch in live transcription under “Interface” and in the dictation menu under “Interface language”; the choice applies to both programs from the next start. Summaries are written in the interface language.
+**Interface and recognition language.** LocalSteno follows the system language: German on German systems, English everywhere else. You can switch the interface in live transcription under “Interface” and in the dictation menu under “Interface language”; the choice applies to both programs from the next start. Recognition starts with the interface language by default and can be changed independently and saved permanently in live transcription (“Language”) and in the dictation menu (“Settings → Recognition language”). Summaries are written in the interface language.
 
 ## Privacy and the law
 
@@ -105,7 +107,7 @@ Without a graphics card the processor does the work. That works, but takes longe
 1. The two optional switches “Record my own microphone audio” and “Measuring mode” really do create an audio file. Anyone switching them on is recording, and recording laws apply directly. Both switches are off at every start and after every recording.
 2. Data protection law applies to the saved text transcripts regardless of recording laws. In the EU, the clearest and safest legal basis under the GDPR is the **informed consent** of everyone involved (Art. 6(1)(a); for special categories such as health data, Art. 9(2)(a)). In addition, the Bavarian data protection authority (BayLDA, 15th activity report 2025, chapter 13.1) found that a transient live transcription without permanent audio storage can, in individual cases, also rest on **legitimate interest** (Art. 6(1)(f)), but only where transcription is strictly necessary, everyone has been informed beforehand (Art. 13), anyone can object effectively even during the conversation (Art. 21), and no special categories of data such as health data are involved (Art. 9).
 
-**In practice:** tell everyone involved openly beforehand, obtain consent and keep transcripts as short and lean as possible. LocalSteno supports this with the tick “Everyone involved has consented”, without which no recording starts. If you save the tick with “Save settings”, it remains your responsibility to actually obtain consent for every conversation.
+**In practice:** tell everyone involved openly beforehand, obtain consent and keep transcripts as short and lean as possible. LocalSteno supports this with the checkbox “Everyone involved has consented”, without which no recording starts. If you save the checkbox with “Save settings”, it remains your responsibility to actually obtain consent for every conversation.
 
 ## Limits
 

@@ -6,7 +6,7 @@ LocalSteno needs a Mac with Apple silicon and macOS 14.2 or later; earlier versi
 
 ## Set up
 
-1. Install Python 3.12 or 3.13, for example from [python.org](https://www.python.org/downloads/macos/).
+1. Install Python 3.11 to 3.13 (recommended: 3.12 or 3.13), for example from [python.org](https://www.python.org/downloads/macos/).
 2. Open Terminal, change to the program folder and run `./packaging/macos/installieren.sh`.
 
 The script builds the two apps “Transkription” and “Diktat” on your Mac and puts them in `~/Applications`. This takes a few minutes. If the Xcode tools with the SDK for macOS 26 are installed, Apple Intelligence can write summaries too. Internet is only needed for this setup and the one-time download of the recognition model; after that both apps work completely offline.
@@ -30,7 +30,7 @@ Without headphones the microphone picks up the speaker. LocalSteno removes this 
 
 ## Dictation
 
-Dictation sits as a dot in the menu bar. Hold the dictation key, speak, let go. The default is fn + Delete or the period on the number pad; in the menu under “Settings → Dictation key” you can choose, for example, the right Option or Command key or a key of your own. Dictation pastes via the clipboard and restores its previous content. With “Recognise long dictations while speaking”, even a long text is ready shortly after you let go.
+Dictation sits as a dot in the menu bar. Hold the dictation key, speak, let go. The default is fn + Delete or the period on the number pad; in the menu under “Settings → Dictation key” you can choose, for example, the right Option or Command key or a custom key. Dictation pastes via the clipboard and restores its previous content. With “Recognise long dictations while speaking”, even a long text is ready shortly after you let go.
 
 **Learning.** If Whisper misheard a word, correct it in the text, select the corrected passage and press **Control + dictation key**. This works with any dictation key you chose; if your dictation key is itself a Control key, use the menu item instead. Alternatively choose “Learn correction from selection” in the menu while the program with the selection stays in front. In the “Learn corrections” window, tick what should be replaced automatically from now on; the pairs are added to `namenskorrekturen.txt` or `personennamen.txt`. Dictation briefly copies the selection with Command + C and needs the “Accessibility” permission for that (from macOS 27 “Device Control and Data Access”), which it already has for pasting. You can switch learning off under “Settings → Learn with Control + dictation key”.
 

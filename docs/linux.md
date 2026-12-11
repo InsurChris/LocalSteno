@@ -2,14 +2,14 @@
 
 *[English version](linux.en.md)*
 
-> **Auf Ubuntu 26.04.1 LTS am echten Rechner geprüft.** Der Handtest umfasste Live-Transkription mit mehreren Sprechern und NeMo-Nachlauf, Zusammenfassung, Word-Export, Offline-Betrieb, Diktat samt Wegwechsel und Lernfunktion; alle automatischen Linux-Tests sind grün. Noch offen ist das Umschalten der Oberflächensprache von Hand (automatisch auf Englisch geprüft). Deine Rückmeldung mit der [Testcheckliste](linux-testcheckliste.md) hilft uns weiterhin sehr.
+> **Auf Ubuntu 26.04.1 LTS am echten Rechner geprüft.** Live-Transkription mit mehreren Sprechern und NeMo-Nachlauf, Zusammenfassung, Word-Export, Offline-Betrieb, Diktat und Lernfunktion sind durchgetestet. Deine Rückmeldung mit der [Testcheckliste](linux-testcheckliste.md) hilft uns weiterhin sehr.
 
-Ziel sind Ubuntu 24.04 LTS und 26.04 LTS mit GNOME auf x86_64 (glibc 2.34 oder neuer). Andere Distributionen funktionieren ebenfalls, wenn du die Entsprechungen der unten genannten Pakete installierst.
+Ziel sind Ubuntu 24.04 LTS und 26.04 LTS mit GNOME auf x86_64 (glibc 2.34 oder neuer, Python 3.11 bis 3.14, empfohlen 3.12 oder 3.13). Andere Distributionen funktionieren ebenfalls, wenn du die Entsprechungen der unten genannten Pakete installierst.
 
 ## Einrichten
 
 ```sh
-cd localsteno
+cd LocalSteno
 ./packaging/linux/installieren.sh
 ```
 
@@ -37,11 +37,11 @@ Das Diktat folgt dem Prinzip „Taste halten, sprechen, loslassen“ und fügt d
 
 Wir empfehlen Weg 1 oder 3. Die Gruppe `input` (`sudo usermod -aG input "$USER"`, danach neu anmelden) erlaubt *jedem* Programm, das du startest, alle Tasten mitzulesen. LocalSteno selbst läuft nie mit Administratorrechten.
 
-Mit „Lange Diktate schon beim Sprechen erkennen“ arbeitet das Diktat abschnittsweise, sodass auch lange Texte kurz nach dem Loslassen fertig sind. **Lernfunktion:** Korrigier ein falsch erkanntes Wort, markier die korrigierte Stelle und drück das Lern-Kürzel (über das Portal vorgeschlagen Strg + F9, auf dem direkten `evdev`-Weg **Strg + Diktattaste**). Was du im Fenster „Korrekturen lernen“ abhakst, landet in `namenskorrekturen.txt` bzw. `personennamen.txt`.
+Mit „Lange Diktate schon beim Sprechen erkennen“ arbeitet das Diktat abschnittsweise, sodass auch lange Texte kurz nach dem Loslassen fertig sind. **Lernfunktion:** Korrigier ein falsch erkanntes Wort, markier die korrigierte Stelle und drück das Lern-Kürzel (über das Portal vorgeschlagen Strg + F9, auf dem direkten `evdev`-Weg **Strg + Diktattaste**, außer bei einer Strg-Taste als Diktattaste). Was du im Fenster „Korrekturen lernen“ abhakst, landet in `namenskorrekturen.txt` bzw. `personennamen.txt`.
 
 ## Einfügen unter Wayland und X11
 
-Unter X11 fügt `xdotool` den Text ein. Auf allen Wegen stellt das Diktat danach wieder her, was vorher in der Zwischenablage lag. Wayland erlaubt normalen Programmen nicht, Tasten zu senden. Unter Sway oder Hyprland hilft `wtype`. Unter GNOME richtet dieses Skript das Recht ein, eine virtuelle Tastatur anzulegen:
+Unter X11 fügt `xdotool` den Text ein. Auf allen Wegen stellt das Diktat danach den vorherigen **Textinhalt** der Zwischenablage wieder her (Bilder oder Dateien in der Zwischenablage bleiben unter Linux nicht erhalten). Wayland erlaubt normalen Programmen nicht, Tasten zu senden. Unter Sway oder Hyprland hilft `wtype`. Unter GNOME richtet dieses Skript das Recht ein, eine virtuelle Tastatur anzulegen:
 
 ```sh
 ./packaging/linux/rechte-einfuegen.sh              # rückgängig: --entfernen
@@ -57,7 +57,7 @@ Der Knopf „Vorlagen …“ in der Live-Transkription öffnet `~/.local/share/L
 
 ## Optional: Sprecher-Nachlauf mit NVIDIA NeMo
 
-Mit einer NVIDIA-Grafikkarte kann LocalSteno die Sprecher nach dem Gespräch mit NVIDIA NeMo (`SortformerEncLabelModel`) noch einmal genauer zuordnen. Der Ton geht dabei nur über den Arbeitsspeicher an den Hilfsprozess und wird nicht als Datei gespeichert. Du brauchst eine eigene Python-Umgebung mit NeMo und das Sortformer-Modell als `.nemo`-Datei. Geprüft ist NeMo aus dem Hauptzweig `main` des GitHub-Repositorys `NVIDIA-NeMo/Speech`, nicht die PyPI-Fassung 3.0.0, zusammen mit dem Modell `diar_streaming_sortformer_4spk-v2.1`. Beides trägst du in `~/.local/share/LocalSteno/nemotron-pfade.json` ein:
+Mit einer CUDA-fähigen NVIDIA-Grafikkarte und einer lokalen NeMo-Umgebung kann LocalSteno die Sprecher nach dem Gespräch mit NVIDIA NeMo (`SortformerEncLabelModel`) noch einmal genauer zuordnen. Der Ton geht dabei nur über den Arbeitsspeicher an den Hilfsprozess und wird nicht als Datei gespeichert; der Nachlauf rechnet speicherschonend auf dem Prozessor (die Freischaltung prüft unter Linux aktuell eine CUDA-fähige NVIDIA-Grafikkarte). Du brauchst eine eigene Python-Umgebung mit NeMo und das Sortformer-Modell als `.nemo`-Datei. Geprüft ist NeMo aus dem Hauptzweig `main` des GitHub-Repositorys `NVIDIA-NeMo/Speech`, nicht die PyPI-Fassung 3.0.0, zusammen mit dem Modell `diar_streaming_sortformer_4spk-v2.1`. Beides trägst du in `~/.local/share/LocalSteno/nemotron-pfade.json` ein:
 
 ```json
 {
@@ -66,7 +66,7 @@ Mit einer NVIDIA-Grafikkarte kann LocalSteno die Sprecher nach dem Gespräch mit
 }
 ```
 
-Alternativ setzt du die Umgebungsvariablen `TRANSKRIPT_NEMOTRON_PY` und `TRANSKRIPT_NEMOTRON_MODELL`. Danach kannst du „Sprecher nach dem Termin neu zuordnen“ anhaken. Klappt der Nachlauf nicht, bleibt die bisherige Zuordnung erhalten.
+Alternativ setzt du die Umgebungsvariablen `TRANSKRIPT_NEMOTRON_PY` und `TRANSKRIPT_NEMOTRON_MODELL`. Danach kannst du „Sprecher nach dem Termin neu zuordnen (NeMo)“ anhaken. Klappt der Nachlauf nicht, bleibt die bisherige Zuordnung erhalten.
 
 ## Weitere Unterschiede
 

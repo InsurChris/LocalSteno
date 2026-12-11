@@ -640,8 +640,8 @@ class MainWindow(QMainWindow):
                              "Vorschau gedacht.")
         lbl_lang = QLabel("Sprache:")
         lbl_lang.setToolTip("„Deutsch“ ist die sicherste Wahl — englische Einzelwörter "
-                            "wie „Tool“ oder „Meeting“ gehen dabei NICHT verloren "
-                            "in der Regel. „Deutsch + Englisch“ erst, wenn ganze "
+                            "wie „Tool“ oder „Meeting“ gehen dabei in der Regel NICHT "
+                            "verloren. „Deutsch + Englisch“ erst, wenn ganze "
                             "Passagen englisch gesprochen werden.")
         lbl_sens = QLabel("Lautstärke-Schwelle:")
         lbl_sens.setToolTip("Ab welcher Lautstärke eine Äußerung transkribiert wird")
@@ -724,8 +724,11 @@ class MainWindow(QMainWindow):
             self.lang_combo.addItem(label, val)
             self.lang_combo.setItemData(self.lang_combo.count() - 1, tip,
                                         Qt.ToolTipRole)
-        self._select_data(self.lang_combo, "de")
-        self.settings.setValue("language", "de")
+        default_lang = "en" if sprache.englisch() else "de"
+        saved_lang = str(self.settings.value("language", "") or "").strip()
+        if saved_lang not in ("de", "en", "de+en", "auto"):
+            saved_lang = default_lang
+        self._select_data(self.lang_combo, saved_lang)
 
         self.refresh_btn = QPushButton("↻ Geräte")
         self.refresh_btn.setToolTip(
@@ -968,7 +971,7 @@ class MainWindow(QMainWindow):
         _mac = sys.platform == "darwin"
         self.nemotron_check = QCheckBox(
             "Sprecher nach dem Termin\nneu zuordnen (am Mac nicht verfügbar)" if _mac else
-            "Sprecher nach dem Termin\nneu zuordnen (Nemotron)")
+            "Sprecher nach dem Termin\nneu zuordnen (NeMo)")
         _haken, _bedienbar = _nachlauf_haken_stand(
             str(self.settings.value("nemotron_nachlauf", "false")).lower() == "true",
             core.nemotron_available())
@@ -976,8 +979,9 @@ class MainWindow(QMainWindow):
         self.nemotron_check.setToolTip(
             "Am Mac bräuchte der Nachlauf den Ton als Datei. Der Ton des Gegenübers bleibt "
             "aber im Arbeitsspeicher, deshalb ist der Haken aus." if _mac else
-            "Optionaler Nachlauf auf dem Prozessor, höchstens 10 Minuten. Python-Umgebung und "
-            "Nemotron-Modell müssen lokal vorhanden sein; fehlen sie, ist der Haken ausgegraut. "
+            "Optionaler Nachlauf mit NVIDIA NeMo (rechnet speicherschonend auf dem Prozessor, "
+            "höchstens 10 Minuten). Die Freischaltung setzt aktuell eine lokal eingerichtete "
+            "NeMo-Umgebung (unter Linux mit CUDA) voraus; fehlt sie, ist der Haken ausgegraut. "
             "Bei Fehlern bleibt die bisherige Sprecherzuordnung erhalten.")
         self.nemotron_check.setEnabled(_bedienbar)
         pv.addWidget(self.nemotron_check)
@@ -1034,9 +1038,9 @@ class MainWindow(QMainWindow):
         self.diagnose_check.setToolTip(
             "Schreibt neben das Protokoll eine Tabelle mit einer Zeile je "
             "Äußerung: Dauer, Pegel, Modell-Kennzahlen, Wörter pro Sekunde "
-            "und welcher Filter sie ggf. verworfen hat — auch für Äußerungen, "
-            "die NICHT im Protokoll stehen.\nNur für die Fehlersuche; die Datei "
-            "enthält denselben Text wie das Protokoll.")
+            "und welcher Filter sie ggf. verworfen hat.\nNur für die Fehlersuche; "
+            "die Datei kann auch Text enthalten, der aus dem eigentlichen "
+            "Protokoll herausgefiltert wurde.")
         self.diagnose_check.setChecked(
             str(self.settings.value("diagnose", "false")).lower() == "true")
         pv.addWidget(self.diagnose_check)
@@ -1304,8 +1308,10 @@ class MainWindow(QMainWindow):
         self.new_btn.clicked.connect(self._neues_gespraech)
 
         self.settings_btn = QPushButton("⚙  Einstellungen speichern")
-        self.settings_btn.setToolTip("Aktuelle Auswahl, Haken UND Fenstergröße merken — "
-                                     "beim nächsten Start ist alles wieder da")
+        self.settings_btn.setToolTip(
+            "Aktuelle Auswahl, Haken und Fenstergröße merken — beim nächsten Start "
+            "wieder da (Mikrofon-Mitschnitt und Messmodus bleiben aus "
+            "Sicherheitsgründen aus)")
         self.settings_btn.clicked.connect(lambda: self._save_settings())
 
         self.knopfraster = AdaptivesKnopfraster(
@@ -1733,7 +1739,8 @@ class MainWindow(QMainWindow):
         s.setValue("model", self.model_combo.currentData())
         s.setValue("rechengeraet", self.geraet_combo.currentData()
                    or core.DEFAULT_RECHENGERAET)
-        s.setValue("language", "de")
+        s.setValue("language", self.lang_combo.currentData()
+                   or ("en" if sprache.englisch() else "de"))
         s.setValue("out_dir", self.out_dir)
         s.setValue("strictness", self.sens_slider.value())
         s.setValue("auto_gate", "true" if self.autogate_check.isChecked() else "false")
@@ -1766,7 +1773,8 @@ class MainWindow(QMainWindow):
         s.sync()
         if announce:
             self.bridge.status.emit(
-                "Einstellungen gespeichert — alles inkl. Haken, Geräten und Fensterlage.",
+                "Einstellungen gespeichert — Auswahl, Haken, Geräte und Fensterlage "
+                "(Mitschnitt und Messmodus bleiben beim Neustart aus).",
                 LNAVY)
 
     def _update_start_enabled(self):
@@ -2888,28 +2896,28 @@ class MainWindow(QMainWindow):
         unbelegt = core.check_summary_support(text, protokoll)
         if unbelegt:
             text = text.rstrip() + "\n\n⚠ NICHT IM PROTOKOLL BELEGT: " \
-                + ", ".join(unbelegt) + " — bitte gegen die Aufnahme prüfen."
+                + ", ".join(unbelegt) + " — bitte gegen das Originalprotokoll prüfen."
             self.bridge.status.emit(
                 "Zusammenfassung erstellt — ACHTUNG: " + ", ".join(unbelegt)
                 + " steht nicht im Protokoll.", LTERRA)
         zahlen = core.check_summary_numbers(text, protokoll)
         if zahlen:
             text = text.rstrip() + "\n\n⚠ ZAHLEN OHNE BELEG IM PROTOKOLL: " \
-                + ", ".join(zahlen) + " — bitte gegen die Aufnahme prüfen."
+                + ", ".join(zahlen) + " — bitte gegen das Originalprotokoll prüfen."
             self.bridge.status.emit(
                 "Zusammenfassung erstellt — ACHTUNG: Zahlen ohne Beleg ("
                 + ", ".join(zahlen) + ").", LTERRA)
         jahre = core.check_summary_years(text, protokoll)
         if jahre:
             text = text.rstrip() + "\n\n⚠ JAHRESANGABEN OHNE BELEG IM PROTOKOLL: " \
-                + ", ".join(jahre) + " — bitte gegen die Aufnahme prüfen."
+                + ", ".join(jahre) + " — bitte gegen das Originalprotokoll prüfen."
             self.bridge.status.emit(
                 "Zusammenfassung erstellt — ACHTUNG: Jahresangaben ohne Beleg ("
                 + ", ".join(jahre) + ").", LTERRA)
         daten = core.check_summary_dates(text)
         if daten:
             text = text.rstrip() + "\n\n⚠ DATUM GIBT ES NICHT: " \
-                + ", ".join(daten) + " — bitte gegen die Aufnahme prüfen."
+                + ", ".join(daten) + " — bitte gegen das Originalprotokoll prüfen."
             self.bridge.status.emit(
                 "Zusammenfassung erstellt — ACHTUNG: unmögliches Datum ("
                 + ", ".join(daten) + ").", LTERRA)
@@ -2918,7 +2926,7 @@ class MainWindow(QMainWindow):
             verlauf = core.check_verlauf_support(text, protokoll)
             if verlauf:
                 text = text.rstrip() + "\n\n⚠ VERLAUF OHNE BELEG IM PROTOKOLL: " \
-                    + "; ".join(verlauf) + " — bitte gegen die Aufnahme prüfen."
+                    + "; ".join(verlauf) + " — bitte gegen das Originalprotokoll prüfen."
             text = core.APPLE_KI_PRUEFHINWEIS + "\n\n" + text.lstrip()
             mac_ki_status = ("Zusammenfassung der Mac-KI erstellt — bitte prüfen"
                              + (f" ({len(verlauf)} Verlaufseinträge ohne Beleg)."
