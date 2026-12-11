@@ -124,7 +124,7 @@ printf '%s\n' "$REV" > "$ZIEL/modelle/speaker-diarization/.fluidaudio-revision"
 sag "3/3 Rauchtest (1 s Stille über stdin, rein offline) …" "3/3 Smoke test (1 s silence via stdin, strictly offline) …"
 RAUCH="$(head -c 32000 /dev/zero | "$ZIEL/diar_stdin" --modus offline --format s16 --sprecher 0 --modelle "$ZIEL/modelle" 2>&1 >/dev/null || true)"
 if printf '%s' "$RAUCH" | grep -qiE 'error|fehl' && ! printf '%s' "$RAUCH" | grep -q 'noSpeechDetected'; then
-  echo "$(t "Rauchtest diar_stdin fehlgeschlagen:" "diar_stdin smoke test failed:")" >&2
+  sag "Rauchtest diar_stdin fehlgeschlagen:" "diar_stdin smoke test failed:" >&2
   printf '%s\n' "$RAUCH" | tail -n 5 >&2
   exit 1
 fi
