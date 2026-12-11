@@ -3,6 +3,9 @@ __pycache__/
 .venv/
 venv/
 /packaging/macos/build/
+/packaging/macos/diar/
+/packaging/macos/diar_stdin/.build/
+/packaging/macos/diar_stdin/Package.resolved
 /ci-abbilder/
 # Nie ins Repo: Ton, Modelle, Protokolle, persönliche Wortlisten
 *.wav

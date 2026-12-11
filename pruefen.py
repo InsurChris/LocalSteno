@@ -55,6 +55,18 @@ def linux_pruefen():
                          "packaging/linux/rechte-einfuegen.sh")
 
 
+def macos_pruefen():
+    try:
+        from plattform.rechenwerk import _macos_nemotron as mac_diar
+        if mac_diar.nemotron_available():
+            zeile("OK", "Sprecher-Nachlauf (diar_stdin + VBx-Offline)")
+        else:
+            zeile("HINWEIS", "Sprecher-Nachlauf (diar_stdin) nicht eingerichtet "
+                             "(optional, siehe docs/macos.md)")
+    except Exception as fehler:
+        zeile("HINWEIS", f"Sprecher-Nachlauf nicht prüfbar: {type(fehler).__name__}: {fehler}")
+
+
 def ton_pruefen():
     try:
         import transkript_core as core
@@ -80,6 +92,8 @@ def main(argv):
         gut &= zeile("FEHLT", f"Datenordner nicht beschreibbar: {fehler}")
     if sys.platform.startswith("linux"):
         linux_pruefen()
+    elif sys.platform == "darwin":
+        macos_pruefen()
     if gut:
         ton_pruefen()
         grafik = modelle.grafik_vorhanden()

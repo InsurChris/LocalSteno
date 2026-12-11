@@ -13,7 +13,7 @@ Both programs use [Whisper](https://github.com/openai/whisper) and run on Window
 
 ![Live transcription in dark mode with an invented conversation](docs/bilder/live-transkription-en.png)
 
-> **Status:** pre-release 0.9.0. Windows, macOS (Apple silicon) and Linux (Ubuntu 26.04 LTS) have been tested on real hardware. Live speaker separation runs via `sherpa-onnx` on all three platforms; optional post-meeting speaker reassignment is still in preparation on macOS in this release. The interface is available in English and German; English, German and many other languages are recognised.
+> **Status:** pre-release 0.9.0. Windows, macOS (Apple silicon) and Linux (Ubuntu 26.04 LTS) have been tested on real hardware. Live speaker separation runs via `sherpa-onnx` on all three platforms; optional post-meeting speaker reassignment uses NeMo on Windows/Linux and optionally `diar_stdin` (FluidAudio VBx-Offline, strictly via in-memory `stdin` pipe, requires Swift 6.2 to build) on macOS. The interface is available in English and German; English, German and many other languages are recognised.
 
 ## Internet for setup only, offline afterwards
 
@@ -71,7 +71,7 @@ Everything you can customise is a plain text file in your user folder. The **“
 
 - **Standard (all systems):** live speaker separation tells several voices in the system audio apart using [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) and a small speaker model (3D-Speaker, about 40 MB). The model is downloaded the first time you switch the feature on and checked against a fixed checksum. This runs on any computer, even without a graphics card.
 - **Optional post-processing with NVIDIA NeMo (Windows and Linux):** after the conversation, NVIDIA NeMo with the model `SortformerEncLabelModel` can assign speakers again more precisely. The audio is passed to the helper process through an in-memory buffer (`stdin`) and never written to disk as a file; post-processing runs memory-friendly on the CPU (enabling it currently requires a local NeMo environment, with a CUDA-capable NVIDIA graphics card on Linux). Point LocalSteno to this environment with `nemotron-pfade.json` in the data folder (`python` and `modell`) or with the environment variables `TRANSKRIPT_NEMOTRON_PY` and `TRANSKRIPT_NEMOTRON_MODELL`. The [Windows](docs/windows.en.md) and [Linux](docs/linux.en.md) guides show an example. If post-processing fails, the live assignment is simply kept.
-- **macOS:** only live speaker separation is active here in this release; post-meeting speaker reassignment without an audio file on disk is still disabled / in preparation for macOS.
+- **Optional post-processing on macOS (`diar_stdin`, FluidAudio VBx-Offline):** after the conversation, the hardened Swift helper `diar_stdin` reassigns speakers on Apple silicon in strict offline mode (CC-BY-4.0 weights, ~21 MB, pinned revision with SHA-256 verification). Just like on Windows and Linux, audio is passed solely through an in-memory `stdin` pipe — no audio file is ever written to disk. Apple CoreML only creates a compiled model cache at `~/Library/Caches/diar_stdin/` (~45 MB, contains no audio) on first run. Building the optional helper requires **Swift 6.2 (Xcode 26)** (`./packaging/macos/diar_einrichten.sh --download` or `./packaging/macos/installieren.sh --mit-diar`); without Xcode 26 the helper is skipped cleanly and live speaker separation (`sherpa-onnx`) stays fully functional. See [docs/macos.en.md](docs/macos.en.md) for details.
 
 ## Install
 

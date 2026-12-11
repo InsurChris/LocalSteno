@@ -31,6 +31,28 @@ try:
 except (OSError, subprocess.CalledProcessError):
     print("Hinweis: ohne Apple-Intelligence-Hilfsprogramm gebaut")
 
+daten = (collect_data_files("faster_whisper") + collect_data_files("mlx_whisper")
+         + collect_data_files("docx"))
+
+# Optionaler Mac-Sprecher-Nachlauf (diar_stdin + VBx-Offline-Modelle, CC-BY-4.0, Ton nur ueber stdin).
+# Eingerichtet per packaging/macos/diar_einrichten.sh; fehlt er, baut die App sauber ohne ihn.
+if not DIKTAT:
+    diar_helfer = os.path.join(ROOT, "packaging", "macos", "diar", "diar_stdin")
+    diar_modelle = os.path.join(ROOT, "packaging", "macos", "diar", "modelle", "speaker-diarization")
+    diar_pflicht = ("Segmentation.mlmodelc", "Embedding.mlmodelc", "FBank.mlmodelc",
+                    "PldaRho.mlmodelc", "plda-parameters.json", "xvector-transform.json",
+                    ".fluidaudio-revision")
+    if (os.path.isfile(diar_helfer) and os.path.isdir(diar_modelle)
+            and all(os.path.exists(os.path.join(diar_modelle, t)) for t in diar_pflicht)):
+        binaer.append((diar_helfer, "diar"))
+        daten += [
+            (diar_modelle, os.path.join("diar_modelle", "speaker-diarization")),
+            (os.path.join(ROOT, "packaging", "macos", "diar_lizenzen"), "diar_lizenzen"),
+        ]
+        print("Hinweis: mit diar_stdin und VBx-Offline-Modellen gebaut")
+    else:
+        print("Hinweis: ohne diar_stdin gebaut (optionaler Sprecher-Nachlauf)")
+
 versteckt = [
     "plattform.pfade.macos", "plattform.autostart.macos", "plattform.gpu.macos",
     "plattform.einfuegen.macos", "plattform.einfuegen._abstand", "plattform.hotkey.macos",
@@ -55,8 +77,7 @@ a = Analysis(
     [os.path.join(ROOT, "diktat", "diktat.py") if DIKTAT else os.path.join(ROOT, "transkript_gui.py")],
     pathex=[ROOT] + ([os.path.join(ROOT, "diktat")] if DIKTAT else []),
     binaries=binaer,
-    datas=collect_data_files("faster_whisper") + collect_data_files("mlx_whisper")
-    + collect_data_files("docx"),
+    datas=daten,
     hiddenimports=versteckt,
     hookspath=[os.path.join(ROOT, "packaging", "macos")],
 )

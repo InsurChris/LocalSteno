@@ -58,6 +58,16 @@ SOFTWARE.
 
 Weitere Pakete kommen als Abhängigkeiten dieser Pakete mit.
 
+## Optionale macOS-Komponenten (Sprecher-Nachlauf `diar_stdin`)
+
+Nur wenn du den optionalen Sprecher-Nachlauf am Mac über `packaging/macos/diar_einrichten.sh` baust, linkt Swift folgende Drittkomponenten in den Helfer `diar_stdin` (vollständige Lizenztexte und Hinweise in `packaging/macos/diar_lizenzen/`):
+
+| Komponente | Quelle / Stand | Lizenz |
+|---|---|---|
+| FluidAudio (Trait `Diarizer`, unverändert gelinkt) | [FluidInference/FluidAudio](https://github.com/FluidInference/FluidAudio) @ `ee78635d23d52379117554ba72358b65a0612447` | Apache-2.0 |
+| fastcluster (eingebettet in FluidAudio) | Daniel Müllner / Google Inc. | BSD-2-Clause |
+| VBx-Portierung (eingebettet in FluidAudio) | Copyright 2021–2024 BUT Speech@FIT | Apache-2.0 |
+
 ## Modelle
 
 | Modell | Quelle | Lizenz |
@@ -68,7 +78,16 @@ Weitere Pakete kommen als Abhängigkeiten dieser Pakete mit.
 | large-v3 für Apple-Chips | `mlx-community/whisper-large-v3-mlx` | MIT |
 | turbo, medium, small für Apple-Chips | `mlx-community/whisper-*` | dort keine Angabe; umgewandelte Whisper-Modelle |
 | Sprechermodell ERes2Net | [3D-Speaker](https://github.com/modelscope/3D-Speaker), geladen von sherpa-onnx | Apache-2.0 |
-| Sprecher-Nachlauf, nur bei eigener Einrichtung | etwa `nvidia/Nemotron-3-Diarization` | OpenMDW-1.1 |
+| Sprecher-Nachlauf, nur bei eigener Einrichtung (Windows/Linux) | etwa `nvidia/Nemotron-3-Diarization` | OpenMDW-1.1 |
+| Sprecher-Nachlauf am Mac (VBx-Offline, ~21 MB, optional über `diar_einrichten.sh`) | `FluidInference/speaker-diarization-coreml` @ `df2625ac79a7ac6b65ad868fee6d80f320da4232` (ausschließlich `Segmentation`, `FBank`, `Embedding`, `PldaRho`, `plda-parameters.json`, `xvector-transform.json`, `config.json`, `provenance.json`) | CC-BY-4.0 |
 | Zusammenfassung | vom Nutzer gewähltes Modell | je nach Modell |
+
+**Namensnennung VBx-Offline-Modelle (CC-BY-4.0, siehe `packaging/macos/diar_lizenzen/VBx-Offline-Modelle-CC-BY-4.0.md`):**
+- pyannote – `pyannote/speaker-diarization-community-1` (Segmentierung, Pipeline), CC-BY-4.0
+- WeSpeaker – ResNet34-Sprecher-Embedding (VoxCeleb), CC-BY-4.0
+- BUT Speech@FIT (Brno University of Technology) – PLDA- und x-Vektor-Transformation (`BUT-FIT/diarizen-wavlm-large-s80-md`), CC-BY-4.0
+- Fluid Inference – modifizierte Core-ML-Konvertierungen der genannten Originale (modified Core ML conversions)
+
+Die MIT-Lizenz des Programmcodes gilt nicht für diese Modelle. Legacy-Gewichte (`pyannote_segmentation`, `wespeaker*`) und Sortformer-/NVIDIA-Modelle werden im Mac-Nachlauf nicht geladen oder gebündelt.
 
 Ist ein Hunspell-Wörterbuch installiert (etwa durch LibreOffice), liest das Programm es mit. Es liegt nicht bei.

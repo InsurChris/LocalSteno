@@ -26,7 +26,15 @@ The apps are only signed for your Mac (“ad hoc”). After a rebuild, macOS the
 
 ## Live transcription
 
-Without headphones the microphone picks up the speaker. LocalSteno removes this echo; headphones still give a better result. Post-meeting speaker reassignment is still disabled / in preparation on a Mac in this release (0.9.0, a solution without audio files on disk will follow later); live speaker separation works just as on the other systems. Besides Ollama and LM Studio, the built-in Apple Intelligence can write summaries.
+Without headphones the microphone picks up the speaker. LocalSteno removes this echo; headphones still give a better result. Live speaker separation via `sherpa-onnx` works out of the box on any Apple silicon Mac. Besides Ollama and LM Studio, the built-in Apple Intelligence can write summaries.
+
+**Optional post-meeting speaker reassignment (`diar_stdin`, VBx-Offline).** If you want even cleaner separation after a meeting with multiple voices in the system audio, you can set up the optional Swift helper `diar_stdin` (FluidAudio Apache-2.0, VBx-Offline weights CC-BY-4.0, ~21 MB):
+
+1. Building the helper requires **Swift 6.2 (Xcode 26)**. Without Xcode 26, `./packaging/macos/installieren.sh` cleanly builds the apps without post-processing; live speaker separation (`sherpa-onnx`) remains fully functional.
+2. One-time setup (downloads only the 24 VBx-Offline files at revision `df2625ac`, verifies all SHA-256 checksums and compiles the helper):
+   `./packaging/macos/diar_einrichten.sh --download`
+   followed by `./packaging/macos/installieren.sh` — or run both in one step with `./packaging/macos/installieren.sh --mit-diar`.
+3. **No audio on disk, strictly offline at runtime:** `diar_stdin` enforces offline mode (`ModelHub.offlineMode = true`) with all download paths removed. Audio enters solely as 16 kHz PCM over `stdin` (memory) and is discarded afterwards. On first run, Apple CoreML only writes a compiled model cache to `~/Library/Caches/diar_stdin/` (~45 MB) — this cache contains **no audio** and is rebuilt automatically if deleted. If post-processing ever fails, the live assignment is kept.
 
 ## Dictation
 
@@ -46,4 +54,4 @@ The “Templates …” button in live transcription opens `~/Library/Applicatio
 
 ## Remove
 
-Switch off automatic start in dictation, delete both apps from `~/Applications` and the folder `~/Library/Application Support/LocalSteno`. Recognition models are in `~/.cache/huggingface`.
+Switch off automatic start in dictation, delete both apps from `~/Applications` and the folder `~/Library/Application Support/LocalSteno`. Recognition models are in `~/.cache/huggingface`; if you used the optional speaker post-processing, you can also remove its cache folder at `~/Library/Caches/diar_stdin` (~45 MB, CoreML compiled cache and system cache, no audio).

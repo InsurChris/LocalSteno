@@ -1,12 +1,21 @@
-"""Sprecherzuordnung nach dem Gespräch am Mac: bewusst nicht verfügbar."""
+"""Optionale Sprechertrennung nach dem Gespräch unter macOS über den Helfer `diar_stdin`.
+
+Gleiche Schnittstelle wie der Windows- und Linux-Helfer (`nemotron_session`):
+AudioBuffer, run_helper -> {'ok', 'segments', 'audit'}, assign_labels, apply_labels.
+Kein NeMo; der Unterprozess ist `diar_stdin --modus offline` (FluidAudio Apache-2.0
+@ ee78635 mit lokalen VBx-Offline-Gewichten, CC-BY-4.0, harter Offline-Modus).
+Der Ton geht ausschließlich über stdin (Arbeitsspeicher, int16 16 kHz mono), das
+Ergebnis kommt über stdout; es entsteht keine Ton- oder Ergebnisdatei.
+"""
 from pathlib import Path as _Pfad
-__file__ = str(_Pfad(__file__).resolve().parents[2] / "nemotron_session.py")
+_REPO_WURZEL = _Pfad(__file__).resolve().parents[2]
+__file__ = str(_REPO_WURZEL / "nemotron_session.py")
 import json
 import math
 import os
 import re
-import struct
 import subprocess
+import sys
 import threading
 import time
 
@@ -16,24 +25,78 @@ TIMEOUT = 600
 CREATE_NO_WINDOW = 0x08000000
 UNASSIGNED_SUFFIX = " (nicht zugeordnet)"
 
+_HELFER = 'diar_stdin'
+_MODELL_TEILE = (
+    'Segmentation.mlmodelc',
+    'Embedding.mlmodelc',
+    'FBank.mlmodelc',
+    'PldaRho.mlmodelc',
+    'plda-parameters.json',
+    'xvector-transform.json',
+)
+_REVISIONSDATEI = '.fluidaudio-revision'
 
 
+def _app_support():
+    """Lesender Pfad auf den Benutzer-Datenordner (legt keine Ordner an)."""
+    wunsch = os.environ.get('LOCALSTENO_DATEN', '')
+    if wunsch and os.path.isabs(wunsch):
+        return wunsch
+    return os.path.join(os.path.expanduser('~'), 'Library', 'Application Support', 'LocalSteno')
 
 
+def _helfer_kandidaten():
+    """Suchorte: Umgebungsvariable, App-Bündel, lokales Bauverzeichnis, Datenordner."""
+    orte = []
+    vorgabe = os.environ.get('TRANSKRIPT_DIAR_STDIN')
+    if vorgabe:
+        orte.append(vorgabe)
+    if getattr(sys, '_MEIPASS', None):
+        orte.append(os.path.join(sys._MEIPASS, 'diar', _HELFER))
+    orte.append(os.path.join(str(_REPO_WURZEL), 'packaging', 'macos', 'diar', _HELFER))
+    orte.append(os.path.join(_app_support(), 'diar', _HELFER))
+    return orte
 
+
+def _modell_kandidaten():
+    orte = []
+    vorgabe = os.environ.get('TRANSKRIPT_DIAR_MODELLE')
+    if vorgabe:
+        orte.append(vorgabe)
+    if getattr(sys, '_MEIPASS', None):
+        orte.append(os.path.join(sys._MEIPASS, 'diar_modelle'))
+    orte.append(os.path.join(str(_REPO_WURZEL), 'packaging', 'macos', 'diar', 'modelle'))
+    orte.append(os.path.join(_app_support(), 'diar_modelle'))
+    return orte
+
+
+def diar_programm():
+    """Voller Pfad eines ausführbaren `diar_stdin` oder None."""
+    for pfad in _helfer_kandidaten():
+        if os.path.isfile(pfad) and os.access(pfad, os.X_OK):
+            return pfad
+    return None
+
+
+def diar_modelle():
+    """Modellwurzel (enthält speaker-diarization/) oder None, wenn unvollständig."""
+    for wurzel in _modell_kandidaten():
+        ordner = os.path.join(wurzel, 'speaker-diarization')
+        if (all(os.path.exists(os.path.join(ordner, t)) for t in _MODELL_TEILE)
+                and os.path.isfile(os.path.join(ordner, _REVISIONSDATEI))):
+            return wurzel
+    return None
 
 
 def nemotron_paths():
-    return '', ''
-
-
+    """(Helfer, Modellwurzel); leere Zeichenkette, wo etwas fehlt."""
+    return diar_programm() or '', diar_modelle() or ''
 
 
 def nemotron_available():
-    """Am Mac gibt es keinen Nachlauf, der ohne Tondatei auskommt; deshalb ist er aus."""
-    return False
-
-
+    """Verfügbar, sobald ausführbarer Helfer und vollständige VBx-Modelle lokal vorliegen."""
+    programm, modelle = nemotron_paths()
+    return bool(programm and modelle)
 
 
 class AudioBuffer:
@@ -76,18 +139,130 @@ class AudioBuffer:
             self.entries.clear()
 
 
+def _diar_segmente(daten):
+    """diar_stdin-JSON defensiv zu [[start, end, sprecher], ...] umformen."""
+    if isinstance(daten, dict):
+        daten = daten.get('segments')
+    if not isinstance(daten, list):
+        return []
+    out = []
+    for s in daten:
+        if not isinstance(s, dict):
+            continue
+        start = s.get('startTimeSeconds', s.get('start', 0.0))
+        end = s.get('endTimeSeconds', s.get('end', 0.0))
+        sprecher = s.get('speakerId', s.get('speaker', s.get('label', 'S1')))
+        out.append([float(start), float(end), str(sprecher)])
+    return out
 
 
+def _diar_hinweis():
+    return ('Die Sprechertrennung nach dem Termin ist nicht verfügbar; die '
+            'Aufnahme läuft weiter. Es fehlt der Helfer „diar_stdin“ oder sein Modell.')
 
 
+def _letzte_json_zeile(text):
+    for zeile in reversed(text.splitlines()):
+        zeile = zeile.strip()
+        if zeile.startswith('{'):
+            return json.loads(zeile)
+    raise ValueError('keine Ergebniszeile von diar_stdin')
 
 
 def run_helper(pcm, cancel, timeout=TIMEOUT, on_hinweis=None):
-    text = ('Der Sprecher-Nachlauf ist am Mac nicht verfügbar: Er bräuchte den Ton als Datei, '
-            'und der verlässt den Arbeitsspeicher nie.')
-    if on_hinweis:
-        on_hinweis(text)
-    raise RuntimeError(text)
+    """PCM int16 (RAM) -> stdin von `diar_stdin` -> stdout-JSON -> Sprechersegmente.
+
+    Kein Tempfile, keine WAV-/JSON-Datei. Bei Abbruch, Zeitdeckel oder Fehler
+    wird der Helfer beendet und eine Ausnahme geworfen; der Aufrufer behält
+    dann die Live-Zuordnung.
+    """
+    if not nemotron_available():
+        text = _diar_hinweis()
+        if on_hinweis:
+            on_hinweis(text)
+        else:
+            from plattform._macos_hinweise import melden
+            melden(text)
+        raise RuntimeError(text)
+    if cancel.is_set():
+        raise InterruptedError('abgebrochen')
+    programm, modelle = nemotron_paths()
+    daten = memoryview(pcm)
+    befehl = [programm, '--modus', 'offline', '--format', 's16', '--sprecher', '0',
+              '--modelle', modelle]
+    env = os.environ.copy()
+    env['HF_HUB_OFFLINE'] = '1'
+    env['HF_HUB_DISABLE_TELEMETRY'] = '1'
+    proc = None
+    faeden = []
+    ausgabe, fehler = [], []
+    try:
+        proc = subprocess.Popen(
+            befehl,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            env=env,
+            close_fds=True,
+        )
+
+        def schreiben():
+            try:
+                proc.stdin.write(daten)
+            except (BrokenPipeError, OSError, ValueError):
+                pass
+            finally:
+                try:
+                    proc.stdin.close()
+                except (BrokenPipeError, OSError, ValueError):
+                    pass
+
+        def lesen(strom, ziel):
+            try:
+                ziel.append(strom.read())
+            except (OSError, ValueError):
+                pass
+
+        faeden = [
+            threading.Thread(target=schreiben, daemon=True),
+            threading.Thread(target=lesen, args=(proc.stdout, ausgabe), daemon=True),
+            threading.Thread(target=lesen, args=(proc.stderr, fehler), daemon=True),
+        ]
+        for f in faeden:
+            f.start()
+        started = time.monotonic()
+        while proc.poll() is None:
+            if cancel.is_set():
+                raise InterruptedError('abgebrochen')
+            if time.monotonic() - started >= timeout:
+                raise TimeoutError('Zeitdeckel erreicht')
+            time.sleep(0.05)
+        for f in faeden[1:]:
+            f.join(timeout=5)
+        if proc.returncode != 0:
+            raise RuntimeError('diar_stdin fehlgeschlagen (rc=%s)' % proc.returncode)
+        ergebnis = _letzte_json_zeile(b''.join(ausgabe).decode('utf-8', 'replace'))
+        segmente = _diar_segmente(ergebnis)
+        if not segmente:
+            raise ValueError('keine Sprechersegmente')
+        return {'ok': True, 'segments': segmente, 'audit': []}
+    finally:
+        if proc is not None:
+            if proc.poll() is None:
+                proc.kill()
+            proc.wait()
+        for f in faeden:
+            f.join(timeout=5)
+        if proc is not None:
+            for strom in (proc.stdin, proc.stdout, proc.stderr):
+                try:
+                    strom.close()
+                except (OSError, ValueError):
+                    pass
+        try:
+            daten.release()
+        except BufferError:
+            pass
 
 
 def assign_labels(entries, segments, prefix='Gegenüber'):

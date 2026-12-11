@@ -970,15 +970,18 @@ class MainWindow(QMainWindow):
 
         _mac = sys.platform == "darwin"
         self.nemotron_check = QCheckBox(
-            "Sprecher nach dem Termin\nneu zuordnen (am Mac nicht verfügbar)" if _mac else
+            "Sprecher nach dem Termin\nneu zuordnen (FluidAudio)" if _mac else
             "Sprecher nach dem Termin\nneu zuordnen (NeMo)")
         _haken, _bedienbar = _nachlauf_haken_stand(
             str(self.settings.value("nemotron_nachlauf", "false")).lower() == "true",
             core.nemotron_available())
         self.nemotron_check.setChecked(_haken)
         self.nemotron_check.setToolTip(
-            "Am Mac bräuchte der Nachlauf den Ton als Datei. Der Ton des Gegenübers bleibt "
-            "aber im Arbeitsspeicher, deshalb ist der Haken aus." if _mac else
+            "Optionaler Nachlauf nach dem Termin auf dem Apple-Chip (FluidAudio, VBx-Offline), "
+            "höchstens 10 Minuten. Der Ton geht nur über den Arbeitsspeicher an den Helfer "
+            "„diar_stdin“ und wird nicht als Datei gespeichert. Fehlt der Helfer oder sein Modell, "
+            "ist der Haken ausgegraut (Einrichtung: packaging/macos/diar_einrichten.sh). Bei "
+            "Fehlern bleibt die bisherige Sprecherzuordnung erhalten." if _mac else
             "Optionaler Nachlauf mit NVIDIA NeMo (rechnet speicherschonend auf dem Prozessor, "
             "höchstens 10 Minuten). Die Freischaltung setzt aktuell eine lokal eingerichtete "
             "NeMo-Umgebung (unter Linux mit CUDA) voraus; fehlt sie, ist der Haken ausgegraut. "
@@ -3581,6 +3584,13 @@ def main():
         _signal_wecker.timeout.connect(lambda: None)
         _signal_wecker.start(500)
     win = MainWindow()
+    if "--selbsttest-diar" in sys.argv:
+        programm, modelle = core.nemotron_paths()
+        verfuegbar = core.nemotron_available()
+        bedienbar = win.nemotron_check.isEnabled()
+        print("DIAR_SELBSTTEST nemotron_available=%s haken_bedienbar=%s programm=%s modelle=%s"
+              % (verfuegbar, bedienbar, programm, modelle), flush=True)
+        sys.exit(0 if (verfuegbar and bedienbar) else 1)
 
     def fenster_beendet(grund, quelle):
         ende_setzen(grund, quelle)

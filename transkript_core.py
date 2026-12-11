@@ -4957,7 +4957,8 @@ class TranscriptSession:
                       'unassigned': unassigned}
         except Exception as exc:
             result['reason'] = {
-                FileNotFoundError: 'NeMo-Umgebung fehlt',
+                FileNotFoundError: ('diar_stdin oder Modell fehlt'
+                                    if _sys.platform == 'darwin' else 'NeMo-Umgebung fehlt'),
                 TimeoutError: 'Zeitdeckel von zehn Minuten erreicht',
                 InterruptedError: 'abgebrochen',
             }.get(type(exc), 'Neuzuordnung fehlgeschlagen ('+type(exc).__name__+')')

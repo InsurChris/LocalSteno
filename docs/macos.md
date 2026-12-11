@@ -26,7 +26,15 @@ Die Apps sind nur für deinen Mac signiert („ad hoc“). Nach einem Neubau fra
 
 ## Live-Transkription
 
-Ohne Kopfhörer hört das Mikrofon den Lautsprecher mit. LocalSteno rechnet dieses Mithören heraus, mit Kopfhörern wird das Ergebnis aber trotzdem besser. Der nachträgliche Sprecher-Nachlauf nach dem Termin ist am Mac in diesem Stand (0.9.0) noch gesperrt bzw. in Vorbereitung (eine Lösung ohne Tondatei auf der Festplatte folgt später); die Live-Sprechertrennung funktioniert dagegen wie auf den anderen Systemen. Neben Ollama und LM Studio kann am Mac auch die eingebaute Apple Intelligence zusammenfassen.
+Ohne Kopfhörer hört das Mikrofon den Lautsprecher mit. LocalSteno rechnet dieses Mithören heraus, mit Kopfhörern wird das Ergebnis aber trotzdem besser. Die Live-Sprechertrennung über `sherpa-onnx` funktioniert sofort auf jedem Apple-Silicon-Mac. Neben Ollama und LM Studio kann am Mac auch die eingebaute Apple Intelligence zusammenfassen.
+
+**Optionaler Sprecher-Nachlauf nach dem Termin (`diar_stdin`, VBx-Offline).** Wenn du nach einem Gespräch mit mehreren Stimmen im System-Ton noch sauberer trennen willst, kannst du den optionalen Swift-Helfer `diar_stdin` (FluidAudio Apache-2.0, VBx-Offline-Gewichte CC-BY-4.0, ~21 MB) einrichten:
+
+1. Voraussetzung für den Bau ist **Swift 6.2 (Xcode 26)**. Fehlt Xcode 26, baut `./packaging/macos/installieren.sh` die Apps sauber ohne den Nachlauf; die Live-Sprechertrennung (`sherpa-onnx`) bleibt voll funktionsfähig.
+2. Einmalig einrichten (lädt ausschließlich die 24 VBx-Offline-Dateien der Revision `df2625ac`, prüft alle SHA-256-Summen und baut den Helfer):
+   `./packaging/macos/diar_einrichten.sh --download`
+   und anschließend `./packaging/macos/installieren.sh` ausführen — oder alles in einem Schritt mit `./packaging/macos/installieren.sh --mit-diar`.
+3. **Kein Ton auf der Platte, kein Netz im Betrieb:** `diar_stdin` läuft im erzwungenen Offline-Modus (`ModelHub.offlineMode = true`) ohne Download-Pfade. Der Ton geht ausschließlich als 16-kHz-PCM über `stdin` (Arbeitsspeicher) hinein und wird danach verworfen. Apple CoreML legt beim ersten Lauf lediglich ein kompiliertes Modell-Kompilat unter `~/Library/Caches/diar_stdin/` (~45 MB) an — dieser Cache enthält **keinen Ton** und baut sich nach dem Löschen wieder neu auf. Klappt der Nachlauf einmal nicht, bleibt die Live-Zuordnung erhalten.
 
 ## Diktat
 
@@ -46,4 +54,4 @@ Der Knopf „Vorlagen …“ in der Live-Transkription öffnet `~/Library/Applic
 
 ## Entfernen
 
-Schalte im Diktat den automatischen Start aus und lösch beide Apps aus `~/Applications` sowie den Ordner `~/Library/Application Support/LocalSteno`. Die Erkennungsmodelle liegen in `~/.cache/huggingface`.
+Schalte im Diktat den automatischen Start aus und lösch beide Apps aus `~/Applications` sowie den Ordner `~/Library/Application Support/LocalSteno`. Die Erkennungsmodelle liegen in `~/.cache/huggingface`; falls du den optionalen Sprecher-Nachlauf genutzt hast, kannst du auch dessen Cache-Ordner unter `~/Library/Caches/diar_stdin` (~45 MB, CoreML-Kompilat und Systemcache, kein Ton) löschen.

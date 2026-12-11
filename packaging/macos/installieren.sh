@@ -1,6 +1,7 @@
 #!/bin/bash
 # Baut Transkription.app und Diktat.app auf diesem Mac und legt sie nach ~/Applications.
-# Optionen: --nur-umgebung (nur Python-Pakete, keine Apps), --ziel ORDNER
+# Optionen: --nur-umgebung (nur Python-Pakete, keine Apps), --ziel ORDNER,
+#           --mit-diar (richtet optional den Mac-Sprecher-Nachlauf diar_stdin ein, erfordert Swift 6.2)
 # LOCALSTENO_SIGNATUR="Name" signiert mit einem eigenen Zertifikat statt ad hoc.
 set -euo pipefail
 spr="${LOCALSTENO_SPRACHE:-}"
@@ -9,10 +10,11 @@ case "$spr" in de|en) ;; *) case "$(defaults read -g AppleLanguages 2>/dev/null 
 t() { if [ "$spr" = de ]; then printf '%s' "$1"; else printf '%s' "$2"; fi; }
 sag() { t "$1" "$2"; echo; }
 fehler() { echo "$(t Abbruch: Aborted:) $1" >&2; exit 1; }
-nur_umgebung=0; ziel="$HOME/Applications"
+nur_umgebung=0; mit_diar="${LOCALSTENO_MIT_DIAR:-0}"; ziel="$HOME/Applications"
 while [ $# -gt 0 ]; do
   case "$1" in
     --nur-umgebung) nur_umgebung=1 ;;
+    --mit-diar) mit_diar=1 ;;
     --ziel) shift; ziel="${1:?$(t "Ordner fehlt" "folder missing")}" ;;
     *) fehler "$(t "Unbekannte Option:" "Unknown option:") $1" ;;
   esac
@@ -52,12 +54,25 @@ for n in Transkription Diktat; do
 done
 
 sag "3/4 Apps bauen (einige Minuten)" "3/4 Building apps (a few minutes)"
+diar_ordner="$root/packaging/macos/diar"
+if [ ! -x "$diar_ordner/diar_stdin" ] || [ ! -d "$diar_ordner/modelle/speaker-diarization" ]; then
+  if [ "$mit_diar" = "1" ]; then
+    "$root/packaging/macos/diar_einrichten.sh" --download --optional
+  else
+    sag "Hinweis: Ohne optionalen Sprecher-Nachlauf (diar_stdin) gebaut; Live-Sprechertrennung (sherpa-onnx) läuft regulär. Nachrüsten (erfordert Swift 6.2 / Xcode 26): ./packaging/macos/diar_einrichten.sh --download" \
+        "Note: Building without optional post-meeting speaker reassignment (diar_stdin); live speaker separation (sherpa-onnx) works as usual. To enable later (requires Swift 6.2 / Xcode 26): ./packaging/macos/diar_einrichten.sh --download"
+  fi
+fi
 signatur="${LOCALSTENO_SIGNATUR:--}"
 for n in Transkription Diktat; do
   LOCALSTENO_APP=$n "$venv/bin/python" -m PyInstaller --noconfirm --clean --log-level ERROR \
     --distpath "$bau/dist" --workpath "$bau/arbeit" "$root/packaging/macos/App.spec"
   codesign --force --deep --sign "$signatur" "$bau/dist/$n.app"
   codesign --verify --deep --strict "$bau/dist/$n.app"
+  diar_bin="$bau/dist/$n.app/Contents/Frameworks/diar/diar_stdin"
+  if [ -f "$diar_bin" ]; then
+    codesign --verify --strict "$diar_bin"
+  fi
 done
 
 echo "$(t "4/4 Apps ablegen:" "4/4 Placing apps:") $ziel"
