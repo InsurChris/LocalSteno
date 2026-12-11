@@ -1,13 +1,19 @@
 name: Wunsch / Feature request
-description: Eine Idee für eine neue oder bessere Funktion
+description: Eine Idee für eine neue oder bessere Funktion / An idea for a new or improved feature
 labels: [enhancement]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Bitte **keine echten Gespräche oder Namen anderer Personen** eintragen.
+        *Please do not include real conversations or names of other people.*
   - type: textarea
     id: lage
     attributes:
-      label: In welcher Lage fehlt dir etwas?
-    validations: {required: true}
+      label: In welcher Lage fehlt dir etwas? / In which situation is something missing?
+    validations:
+      required: true
   - type: textarea
     id: idee
     attributes:
-      label: Wie könnte es besser gehen?
+      label: Wie könnte es besser gehen? / How could this work better?

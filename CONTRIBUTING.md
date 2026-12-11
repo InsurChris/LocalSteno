@@ -1,6 +1,12 @@
 # Mitmachen
 
-Schön, dass du mitmachen willst! Issues und Pull Requests sind auf Deutsch und Englisch willkommen. Damit LocalSteno das bleibt, was es verspricht, gelten ein paar feste Regeln.
+Schön, dass du mitmachen willst! Issues und Pull Requests sind auf Deutsch und Englisch willkommen. Für Rückmeldungen gibt es in den [GitHub Issues](https://github.com/InsurChris/LocalSteno/issues) drei Vorlagen:
+
+- **Fehler melden / Bug report** – wenn etwas nicht wie erwartet funktioniert
+- **Wunsch / Feature request** – für Ideen zu neuen oder besseren Funktionen
+- **Frage oder Rückmeldung / Question or feedback** – für Erfahrungen, Eindrücke und Fragen zur Vorabfassung
+
+Damit LocalSteno das bleibt, was es verspricht, gelten ein paar feste Regeln.
 
 ## Regeln
 

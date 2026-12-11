@@ -1,0 +1,30 @@
+name: Frage oder Rückmeldung / Question or feedback
+description: Erfahrungen, Eindrücke oder Fragen zu LocalSteno 0.9.0 / Experiences, impressions or questions about LocalSteno 0.9.0
+labels: [question]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Rückmeldungen, Erfahrungen und Fragen zur Vorabfassung 0.9.0 sind ausdrücklich willkommen – auch kurze Eindrücke helfen weiter. Bitte **keine echten Gespräche oder Namen anderer Personen** eintragen.
+        *Feedback, experiences and questions about pre-release 0.9.0 are very welcome – even brief impressions help. Please do not include real conversations or names of other people.*
+  - type: dropdown
+    id: thema
+    attributes:
+      label: Thema / Topic
+      options:
+        - Erfahrung oder Eindruck / Experience or impression
+        - Frage zur Einrichtung oder Nutzung / Question about setup or usage
+        - Sonstiges / Other
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System (optional) / Operating system (optional)
+      placeholder: Windows 11 / macOS 15 / Ubuntu 26.04
+  - type: textarea
+    id: nachricht
+    attributes:
+      label: Deine Frage oder Rückmeldung / Your question or feedback
+    validations:
+      required: true

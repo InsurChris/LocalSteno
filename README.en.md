@@ -13,7 +13,9 @@ Both programs use [Whisper](https://github.com/openai/whisper) and run on Window
 
 ![Live transcription in dark mode with an invented conversation](docs/bilder/live-transkription-en.png)
 
-> **Status:** pre-release 0.9.0. Windows, macOS (Apple silicon) and Linux (Ubuntu 26.04 LTS) have been tested on real hardware. Live speaker separation runs via `sherpa-onnx` on all three platforms; optional post-meeting speaker reassignment uses NeMo on Windows/Linux and optionally `diar_stdin` (FluidAudio VBx-Offline, strictly via in-memory `stdin` pipe, requires Swift 6.2 to build) on macOS. The interface is available in English and German; English, German and many other languages are recognised.
+> **Status:** pre-release 0.9.0 – tested on real hardware with Windows, macOS (Apple silicon) and Ubuntu Linux. The interface is available in English and German; English, German and many other languages are recognised.
+
+**Why I built LocalSteno.** I wanted to take notes during conversations and dictate text in everyday work without sending audio or content to any cloud, so I originally built this tool for my own use. As pre-release 0.9.0, LocalSteno is ready for daily use, though not polished in every corner yet. If you give it a try, I would love to hear about your experience, questions or bug reports in [GitHub Issues](https://github.com/InsurChris/LocalSteno/issues).
 
 ## Internet for setup only, offline afterwards
 
@@ -46,7 +48,7 @@ Dictation sits as a small dot in the system tray or menu bar. It works on the pu
 - **Custom key.** The default is the decimal key on the number pad, on a Mac also fn + Delete. In the menu under “Settings → Dictation key” you can choose a custom key, which helps especially on laptops without a number pad. On Linux with Wayland, the system assigns the key through a dialog; on X11 and with read access to the keyboard, the chosen key applies directly (details in the [Linux guide](docs/linux.en.md)).
 - **Long dictations.** With “Recognise long dictations while speaking”, dictation works section by section while you are still talking. After you let go, even several minutes of text appear almost instantly.
 - **Pasting without losing the clipboard.** Dictation pastes via the clipboard and restores its previous content afterwards (on Linux, the previous **text content**; images or files on the clipboard are not preserved on Linux). If the target window has disappeared in the meantime, the text stays on the clipboard so nothing is lost.
-- **Learning.** If Whisper misheard a word, correct it in the text, select the corrected passage and press **Ctrl + your chosen dictation key** on Windows (default: Ctrl + keypad decimal; with standalone modifier keys such as Right Alt, Right Ctrl or Windows key, no learning shortcut is available on Windows). On Linux the system assigns a shortcut of its own (suggested: Ctrl + F9; on the direct `evdev` path **Ctrl + dictation key** works too, unless a Ctrl key is your dictation key), and on a Mac you press **Control + dictation key** or choose “Learn correction from selection” in the menu. Dictation compares your selection with the last dictation and shows the pairs it found in the “Learn corrections” window. Whatever you tick is added automatically to the right word list (`namenskorrekturen.txt` for terms, `personennamen.txt` for names) and automatically corrected from then on, in dictation and in live transcription.
+- **Learning.** If Whisper misheard a word, correct it in the text, select the passage and trigger learning with your shortcut (on a Mac also from the menu). Dictation compares your selection with the last dictation and suggests matching corrections in the “Learn corrections” window; whatever you tick is remembered permanently for both dictation and live transcription. Shortcuts and platform details are covered in the [Windows](docs/windows.en.md), [macOS](docs/macos.en.md) and [Linux](docs/linux.en.md) guides.
 - **Privacy.** By default, no dictation audio files or dictation logs are written to disk. For the learning feature, the last dictated text stays in memory for up to 10 minutes by default (can be switched off in the menu). If you want to keep audio and text on disk for a few days for troubleshooting, you have to switch that on explicitly in the menu.
 
 ## Word lists and your own templates
@@ -69,9 +71,10 @@ Everything you can customise is a plain text file in your user folder. The **“
 
 ## Speaker separation
 
-- **Standard (all systems):** live speaker separation tells several voices in the system audio apart using [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) and a small speaker model (3D-Speaker, about 40 MB). The model is downloaded the first time you switch the feature on and checked against a fixed checksum. This runs on any computer, even without a graphics card.
-- **Optional post-processing with NVIDIA NeMo (Windows and Linux):** after the conversation, NVIDIA NeMo with the model `SortformerEncLabelModel` can assign speakers again more precisely. The audio is passed to the helper process through an in-memory buffer (`stdin`) and never written to disk as a file; post-processing runs memory-friendly on the CPU (enabling it currently requires a local NeMo environment, with a CUDA-capable NVIDIA graphics card on Linux). Point LocalSteno to this environment with `nemotron-pfade.json` in the data folder (`python` and `modell`) or with the environment variables `TRANSKRIPT_NEMOTRON_PY` and `TRANSKRIPT_NEMOTRON_MODELL`. The [Windows](docs/windows.en.md) and [Linux](docs/linux.en.md) guides show an example. If post-processing fails, the live assignment is simply kept.
-- **Optional post-processing on macOS (`diar_stdin`, FluidAudio VBx-Offline):** after the conversation, the hardened Swift helper `diar_stdin` reassigns speakers on Apple silicon in strict offline mode (CC-BY-4.0 weights, ~21 MB, pinned revision with SHA-256 verification). Just like on Windows and Linux, audio is passed solely through an in-memory `stdin` pipe — no audio file is ever written to disk. Apple CoreML only creates a compiled model cache at `~/Library/Caches/diar_stdin/` (~45 MB, contains no audio) on first run. Building the optional helper requires **Swift 6.2 (Xcode 26)** (`./packaging/macos/diar_einrichten.sh --download` or `./packaging/macos/installieren.sh --mit-diar`); without Xcode 26 the helper is skipped cleanly and live speaker separation (`sherpa-onnx`) stays fully functional. See [docs/macos.en.md](docs/macos.en.md) for details.
+When several people speak on the other side of a call, LocalSteno automatically groups their turns by speaker (Other side A, B, C …):
+
+- **Live during the conversation (all systems):** works out of the box on any computer, even without a graphics card. The first time you switch it on, LocalSteno makes a one-time download of a small speaker model (about 40 MB, verified by checksum) powered by [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx).
+- **Optional post-meeting pass (higher accuracy):** after stopping, LocalSteno can reassign speakers across the full conversation more precisely – on Windows and Linux optionally with a local NVIDIA NeMo setup, and on a Mac optionally with a dedicated offline helper for Apple silicon. Even here, no audio file is ever written to disk: the audio stays in memory and is discarded afterwards. If the extra pass fails or is not set up, the live assignment is simply kept. Setup details are in the [Windows](docs/windows.en.md), [macOS](docs/macos.en.md) and [Linux](docs/linux.en.md) guides.
 
 ## Install
 
@@ -98,16 +101,9 @@ Without a graphics card the processor does the work. That works, but takes longe
 
 ## Privacy and the law
 
-*The following is general information, not legal advice. Laws differ between countries; please check what applies where you and the other participants are.*
+In normal operation, no audio is written to disk: LocalSteno processes speech exclusively in memory and saves only the text transcript. An audio file is created only if you explicitly enable “Record my own microphone audio” or “Measuring mode”; both switches reset to off after every recording and on every restart.
 
-**What happens technically.** In normal operation, no audio is written to any storage medium. Audio stays briefly in memory, is recognised there and then discarded; only the recognised text is saved.
-
-**Recording laws.** Many jurisdictions regulate recording conversations. Some require the consent of only one party, others of everyone involved (“two-party” or “all-party consent”, for example in several US states). In Germany, § 201 of the Criminal Code penalises recording the non-public spoken word *on a sound carrier*. Since normal operation creates no audio file, the prevailing view in German legal literature is that this is not a recording in that sense, but there is no supreme court ruling yet on temporary buffers in AI live transcription. Wherever you are, please note:
-
-1. The two optional switches “Record my own microphone audio” and “Measuring mode” really do create an audio file. Anyone switching them on is recording, and recording laws apply directly. Both switches are off at every start and after every recording.
-2. Data protection law applies to the saved text transcripts regardless of recording laws. In the EU, the clearest and safest legal basis under the GDPR is the **informed consent** of everyone involved (Art. 6(1)(a); for special categories such as health data, Art. 9(2)(a)). In addition, the Bavarian data protection authority (BayLDA, 15th activity report 2025, chapter 13.1) found that a transient live transcription without permanent audio storage can, in individual cases, also rest on **legitimate interest** (Art. 6(1)(f)), but only where transcription is strictly necessary, everyone has been informed beforehand (Art. 13), anyone can object effectively even during the conversation (Art. 21), and no special categories of data such as health data are involved (Art. 9).
-
-**In practice:** tell everyone involved openly beforehand, obtain consent and keep transcripts as short and lean as possible. LocalSteno supports this with the checkbox “Everyone involved has consented”, without which no recording starts. If you save the checkbox with “Save settings”, it remains your responsibility to actually obtain consent for every conversation.
+**In practice:** tell everyone involved openly beforehand, obtain their consent and keep transcripts as lean as possible. The checkbox “Everyone involved has consented” supports this – no recording starts without it. For a detailed legal and data protection overview (recording laws, GDPR, supervisory guidance; not legal advice), see **[Privacy and the law](docs/privacy.en.md)**.
 
 ## Limits
 
@@ -118,6 +114,6 @@ Without a graphics card the processor does the work. That works, but takes longe
 
 ## Contributing and license
 
-Please report bugs and wishes as an issue, see [CONTRIBUTING.md](CONTRIBUTING.md). Please report security issues privately, see [SECURITY.md](SECURITY.md).
+Please share bugs, feature wishes, questions or feedback via [GitHub Issues](https://github.com/InsurChris/LocalSteno/issues); see [CONTRIBUTING.md](CONTRIBUTING.md) as well. Please report security issues privately, see [SECURITY.md](SECURITY.md).
 
 The source code is under the [MIT License](LICENSE). Packages and models have their own licenses, see [THIRD_PARTY.md](THIRD_PARTY.md).

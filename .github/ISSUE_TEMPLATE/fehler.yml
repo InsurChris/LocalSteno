@@ -1,39 +1,45 @@
 name: Fehler melden / Bug report
-description: Etwas funktioniert nicht wie erwartet
+description: Etwas funktioniert nicht wie erwartet / Something does not work as expected
 labels: [bug]
 body:
   - type: markdown
     attributes:
       value: |
         Bitte **keine echten Gespräche, Protokolle oder Aufnahmen** anhängen. Beschreibe den Fehler mit erfundenen Sätzen.
-        *Please do not attach real conversations, transcripts or recordings.*
+        *Please do not attach real conversations, transcripts or recordings. Use invented sentences instead.*
   - type: dropdown
     id: programm
     attributes:
-      label: Programm
-      options: [Live-Transkription, Diktat, Einrichtung]
-    validations: {required: true}
+      label: Programm / Program
+      options:
+        - Live-Transkription / Live transcription
+        - Diktat / Dictation
+        - Einrichtung / Setup
+    validations:
+      required: true
   - type: input
     id: system
     attributes:
-      label: System
-      placeholder: Ubuntu 24.04, GNOME 46, Wayland
-    validations: {required: true}
+      label: System / Operating system
+      placeholder: Windows 11 / macOS 15 / Ubuntu 26.04
+    validations:
+      required: true
   - type: textarea
     id: ablauf
     attributes:
-      label: Was hast du getan, was ist passiert, was hast du erwartet?
-    validations: {required: true}
+      label: Was hast du getan, was ist passiert, was hast du erwartet? / What did you do, what happened, what did you expect?
+    validations:
+      required: true
   - type: textarea
     id: pruefen
     attributes:
-      label: Ausgabe von pruefen.py
-      description: Benutzernamen in Pfaden bitte vorher entfernen.
+      label: Ausgabe von pruefen.py / Output of pruefen.py
+      description: Benutzernamen in Pfaden bitte vorher entfernen. / Please remove usernames from paths beforehand.
       render: text
   - type: checkboxes
     id: privat
     attributes:
-      label: Datenschutz
+      label: Datenschutz / Privacy
       options:
-        - label: Mein Bericht enthält keine echten Gesprächsinhalte und keine Namen anderer Personen.
+        - label: Mein Bericht enthält keine echten Gesprächsinhalte und keine Namen anderer Personen. / My report contains no real conversation content and no names of other people.
           required: true

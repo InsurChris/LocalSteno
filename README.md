@@ -13,7 +13,9 @@ Beide Programme nutzen [Whisper](https://github.com/openai/whisper) und laufen u
 
 ![Live-Transkription im Dunkelmodus mit einem erfundenen Gespräch](docs/bilder/live-transkription-de.png)
 
-> **Stand:** Vorabfassung 0.9.0. Windows, macOS (Apple-Silicon) und Linux (Ubuntu 26.04 LTS) wurden auf echten Geräten getestet. Die Live-Sprechertrennung läuft auf allen drei Systemen über `sherpa-onnx`; der optionale nachträgliche Sprecher-Nachlauf arbeitet unter Windows/Linux mit NeMo und am Mac optional über `diar_stdin` (FluidAudio VBx-Offline, rein über `stdin` im Arbeitsspeicher, erfordert Swift 6.2 zum Bauen). Die Oberfläche gibt es auf Deutsch und Englisch, erkannt werden Deutsch, Englisch und viele weitere Sprachen.
+> **Stand:** Vorabfassung 0.9.0 – auf echten Geräten getestet unter Windows, macOS (Apple-Chip) und Ubuntu Linux. Die Oberfläche gibt es auf Deutsch und Englisch; erkannt werden Deutsch, Englisch und viele weitere Sprachen.
+
+**Warum ich LocalSteno gebaut habe.** Ich wollte im Arbeitsalltag Gespräche mitschreiben und Texte diktieren können, ohne dass Tonspuren oder Inhalte in irgendeine Cloud wandern – und habe das Werkzeug zuerst für den eigenen Gebrauch gebaut. LocalSteno ist als Vorabfassung 0.9.0 schon alltagstauglich, aber noch nicht in jedem Winkel fertig. Wenn du es ausprobierst, freue ich mich sehr über Rückmeldungen, Erfahrungen und Fehlerberichte in den [GitHub Issues](https://github.com/InsurChris/LocalSteno/issues).
 
 ## Internet nur zum Einrichten, danach offline
 
@@ -46,7 +48,7 @@ Das Diktat sitzt als kleiner Punkt im Infobereich bzw. in der Menüleiste und fu
 - **Deine eigene Taste.** Voreingestellt ist die Komma- bzw. Punkttaste auf dem Ziffernblock, am Mac zusätzlich fn + Löschen. Im Menü unter „Einstellungen → Diktattaste“ kannst du jede andere Taste festlegen, praktisch vor allem am Laptop ohne Ziffernblock. Unter Linux mit Wayland vergibt das System die Taste über einen Dialog; unter X11 und mit Leserecht auf die Tastatur gilt deine Wahl direkt (mehr dazu in der [Linux-Anleitung](docs/linux.md)).
 - **Lange Diktate.** Mit „Lange Diktate schon beim Sprechen erkennen“ arbeitet das Diktat abschnittsweise, während du noch sprichst. Dadurch steht der Text auch nach mehreren Minuten fast sofort da, wenn du loslässt.
 - **Deine Zwischenablage bleibt erhalten.** Das Diktat fügt über die Zwischenablage ein und stellt danach den vorherigen Inhalt wieder her (unter Linux den vorherigen **Textinhalt**; Bilder oder Dateien aus der Zwischenablage bleiben unter Linux nicht erhalten). Ist das Zielfenster inzwischen verschwunden, bleibt der Text in der Zwischenablage, damit nichts verloren geht.
-- **Lernfunktion.** Hat Whisper ein Wort falsch verstanden, korrigierst du es im Text, markierst die korrigierte Stelle und drückst unter Windows **Strg + gewählte Diktattaste** (Standard: Strg + Ziffernblock-Komma; bei reinen Steuertasten wie rechter Alt-, Strg- oder Windows-Taste steht unter Windows kein Tastenkürzel fürs Lernen zur Verfügung). Unter Linux vergibt das System dafür ein eigenes Tastenkürzel (Vorschlag Strg + F9; auf dem direkten `evdev`-Weg gilt ebenfalls **Strg + Diktattaste**, außer bei einer Strg-Taste als Diktattaste), und am Mac drückst du **Control + Diktattaste** oder wählst im Menü „Korrektur aus Markierung lernen“. Das Diktat vergleicht deine Markierung mit dem letzten Diktat und zeigt die gefundenen Paare im Fenster „Korrekturen lernen“. Was du abhakst, landet automatisch in der passenden Wortliste (`namenskorrekturen.txt` für Begriffe, `personennamen.txt` für Namen) und wird ab dann selbstständig ersetzt, im Diktat wie in der Live-Transkription.
+- **Lernfunktion.** Hat Whisper ein Wort falsch verstanden, korrigierst du es im Text, markierst die Stelle und startest das Lernen per Tastenkürzel (am Mac auch über das Menü). Das Diktat vergleicht deine Markierung mit dem letzten Diktat und schlägt dir im Fenster „Korrekturen lernen“ passende Korrekturen vor; was du abhakst, merkt es sich dauerhaft für Diktat und Live-Transkription. Welche Tastenkürzel und Besonderheiten je System gelten, steht in den Anleitungen für [Windows](docs/windows.md), [macOS](docs/macos.md) und [Linux](docs/linux.md).
 - **Datenschutz.** Standardmäßig werden keine Diktat-Tondateien oder Diktatprotokolle auf der Festplatte gespeichert. Für die Lernfunktion bleibt der letzte Text standardmäßig bis zu 10 Minuten im Arbeitsspeicher (im Menü abschaltbar). Wenn du Ton und Text zur Fehlersuche ein paar Tage auf der Festplatte aufheben willst, musst du das im Menü ausdrücklich einschalten.
 
 ## Wortlisten und eigene Vorlagen
@@ -69,9 +71,10 @@ Alles, was du an LocalSteno anpassen kannst, liegt als einfache Textdatei in dei
 
 ## Sprechertrennung
 
-- **Standard (alle Systeme):** Die Live-Sprechertrennung unterscheidet mehrere Stimmen im System-Ton mit [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) und einem kleinen Sprechermodell (3D-Speaker, rund 40 MB). Das Modell wird beim ersten Einschalten geladen und gegen eine feste Prüfsumme geprüft. Das läuft auf jedem Rechner, auch ohne Grafikkarte.
-- **Optionaler Nachlauf mit NVIDIA NeMo (Windows und Linux):** Nach dem Gespräch kann NVIDIA NeMo mit dem Modell `SortformerEncLabelModel` die Sprecher noch einmal genauer zuordnen. Der Ton geht dabei über einen Puffer im Arbeitsspeicher (`stdin`) an den Hilfsprozess und wird nie als Datei auf die Festplatte geschrieben; der Nachlauf rechnet speicherschonend auf dem Prozessor (die Freischaltung setzt aktuell eine lokal eingerichtete NeMo-Umgebung, unter Linux mit CUDA-fähiger NVIDIA-Grafikkarte, voraus). Du zeigst LocalSteno diese Umgebung über `nemotron-pfade.json` im Datenordner (`python` und `modell`) oder die Umgebungsvariablen `TRANSKRIPT_NEMOTRON_PY` und `TRANSKRIPT_NEMOTRON_MODELL`. Ein Beispiel steht in den Anleitungen für [Windows](docs/windows.md) und [Linux](docs/linux.md). Klappt der Nachlauf nicht, bleibt die Live-Zuordnung einfach erhalten.
-- **Optionaler Nachlauf am Mac (`diar_stdin`, FluidAudio VBx-Offline):** Nach dem Gespräch ordnet der gehärtete Swift-Helfer `diar_stdin` die Sprecher auf dem Apple-Chip im strengen Offline-Modus neu zu (CC-BY-4.0-Gewichte, ~21 MB, feste Revision mit SHA-256-Prüfung). Der Ton geht wie unter Windows und Linux ausschließlich über eine `stdin`-Pipe im Arbeitsspeicher an den Helfer — es entsteht keine Tondatei auf der Festplatte. Apple CoreML legt beim ersten Lauf lediglich einen kompilierten Modell-Cache unter `~/Library/Caches/diar_stdin/` (~45 MB, enthält keinen Ton) an. Zum Bauen des optionalen Helfers ist **Swift 6.2 (Xcode 26)** nötig (`./packaging/macos/diar_einrichten.sh --download` oder `./packaging/macos/installieren.sh --mit-diar`); ohne Xcode 26 wird der Nachlauf sauber übersprungen und die Live-Sprechertrennung (`sherpa-onnx`) bleibt voll funktionsfähig. Details stehen in [docs/macos.md](docs/macos.md).
+Sprechen in einem Anruf mehrere Personen auf der anderen Seite, ordnet LocalSteno die Beiträge automatisch verschiedenen Sprechern zu (Gegenüber A, B, C …):
+
+- **Live während des Gesprächs (alle Systeme):** Funktioniert sofort und auf jedem Rechner, auch ohne Grafikkarte. Beim ersten Einschalten lädt LocalSteno einmalig ein kleines Sprechermodell (rund 40 MB, mit Prüfsummen-Kontrolle) auf Basis von [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx).
+- **Optionaler Nachlauf nach dem Gespräch (noch genauer):** Nach dem Stoppen kann LocalSteno die Sprecher im gesamten Gespräch noch einmal in Ruhe neu zuordnen – unter Windows und Linux optional mit einer lokalen NVIDIA-NeMo-Umgebung, am Mac optional mit einem eigenen Offline-Helfer für Apple-Chips. Auch dabei entsteht keine Tondatei auf der Festplatte: Der Ton bleibt im Arbeitsspeicher und wird danach verworfen. Klappt der Nachlauf einmal nicht, bleibt die Live-Zuordnung einfach erhalten. Wie du ihn einrichtest, steht in den Anleitungen für [Windows](docs/windows.md), [macOS](docs/macos.md) und [Linux](docs/linux.md).
 
 ## Installation
 
@@ -98,19 +101,9 @@ Ohne Grafikkarte rechnet der Prozessor. Das klappt, dauert aber länger.
 
 ## Datenschutz und Recht
 
-*Die folgenden Hinweise sind eine allgemeine Einordnung, keine Rechtsberatung.*
+Im Normalbetrieb landet kein Ton auf der Festplatte: LocalSteno verarbeitet Sprache ausschließlich im Arbeitsspeicher und speichert nur das Textprotokoll. Nur wenn du ausdrücklich „Eigenen Mikrofon-Ton mitschneiden“ oder den „Messmodus“ einschaltest, entsteht eine Tondatei; beide Schalter sind nach jeder Aufnahme und bei jedem Neustart automatisch wieder aus.
 
-**Was technisch passiert.** Im Normalbetrieb landet kein Ton auf einem Datenträger. Der Ton liegt nur kurz im Arbeitsspeicher, wird dort erkannt und danach verworfen; gespeichert wird allein der erkannte Text.
-
-**Strafrecht (§ 201 StGB).** Strafbar ist nach § 201 Abs. 1 Nr. 1 StGB, das nichtöffentlich gesprochene Wort eines anderen unbefugt *auf einen Tonträger aufzunehmen*. Weil im Normalbetrieb kein Tonträger entsteht, liegt nach überwiegender Auffassung in der strafrechtlichen Literatur grundsätzlich keine Aufnahme in diesem Sinn vor; wegen des strafrechtlichen Analogieverbots (Art. 103 Abs. 2 GG) lässt sich der Tatbestand nicht einfach auf das bloße Verschriften ausdehnen. Drei Punkte solltest du trotzdem kennen:
-
-1. Der Bundesgerichtshof hat noch nicht entschieden, wie flüchtige technische Zwischenspeicher bei einer KI-Live-Transkription zu bewerten sind. Fachstellen wie die Gesellschaft für Datenschutz und Datensicherheit (GDD) weisen auf dieses Restrisiko hin.
-2. Die beiden optionalen Schalter „Eigenen Mikrofon-Ton mitschneiden“ und „Messmodus“ erzeugen tatsächlich eine Tondatei. Schaltest du sie ein, nimmst du auf, und § 201 StGB gilt unmittelbar. Beide Schalter sind bei jedem Start und nach jeder Aufnahme wieder aus.
-3. Unabhängig vom Strafrecht gelten für die gespeicherten Textprotokolle immer das Datenschutzrecht (DSGVO) und das allgemeine Persönlichkeitsrecht.
-
-**Datenschutz (DSGVO).** Die klarste und sicherste Rechtsgrundlage ist eine **informierte Einwilligung** aller Beteiligten (Art. 6 Abs. 1 lit. a DSGVO; geht es um besonders geschützte Daten wie Gesundheitsdaten, Art. 9 Abs. 2 lit. a DSGVO). Daneben hat das Bayerische Landesamt für Datenschutzaufsicht in seinem 15. Tätigkeitsbericht (2025, Kap. 13.1) geprüft, dass sich eine flüchtige Live-Transkription ohne dauerhafte Tonspeicherung im Einzelfall auch auf ein **berechtigtes Interesse** stützen lässt (Art. 6 Abs. 1 lit. f DSGVO). Das gilt dann aber nur, wenn die Transkription wirklich erforderlich ist, alle vorher informiert wurden (Art. 13 DSGVO), jeder auch mitten im Gespräch wirksam widersprechen kann (Art. 21 DSGVO) und keine besonderen Kategorien personenbezogener Daten wie Gesundheitsdaten betroffen sind (Art. 9 DSGVO).
-
-**Für die Praxis heißt das:** Sag allen Beteiligten vorher offen Bescheid, hol dir ihre Einwilligung und halte Protokolle so knapp wie möglich. LocalSteno hilft dabei mit dem Haken „Einwilligung aller Beteiligten liegt vor“; ohne ihn startet keine Aufnahme. Speicherst du den Haken über „Einstellungen speichern“, bleibt es deine Aufgabe, die Einwilligung für jedes Gespräch tatsächlich einzuholen.
+**Für die Praxis heißt das:** Sag allen Beteiligten vorab offen Bescheid, hol dir ihre Einwilligung und halte Protokolle so knapp wie möglich. Der Haken „Einwilligung aller Beteiligten liegt vor“ hilft dabei – ohne ihn startet keine Aufnahme. Die ausführliche rechtliche und datenschutzrechtliche Einordnung (Strafrecht, DSGVO, Aufsichtsbehörden; keine Rechtsberatung) findest du unter **[Datenschutz und Recht](docs/datenschutz.md)**.
 
 ## Grenzen
 
@@ -121,6 +114,6 @@ Ohne Grafikkarte rechnet der Prozessor. Das klappt, dauert aber länger.
 
 ## Mitmachen und Lizenz
 
-Fehler und Wünsche meldest du am besten als Issue, siehe [CONTRIBUTING.md](CONTRIBUTING.md). Sicherheitslücken bitte vertraulich, siehe [SECURITY.md](SECURITY.md).
+Fehler, Wünsche, Fragen und Erfahrungsberichte meldest du am besten über die [GitHub Issues](https://github.com/InsurChris/LocalSteno/issues), siehe auch [CONTRIBUTING.md](CONTRIBUTING.md). Sicherheitslücken bitte vertraulich, siehe [SECURITY.md](SECURITY.md).
 
 Der Quelltext steht unter der [MIT-Lizenz](LICENSE). Pakete und Modelle haben eigene Lizenzen, siehe [THIRD_PARTY.md](THIRD_PARTY.md).
