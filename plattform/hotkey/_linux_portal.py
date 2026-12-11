@@ -26,6 +26,38 @@ KUERZEL_DIKTAT=('diktat','Diktat: Taste halten, sprechen, loslassen','F9')
 KUERZEL_LERNEN=('lernen','Diktat: aus der markierten Korrektur lernen','CTRL+F9')
 
 
+def gnome_numlock_ergaenzen(app_id='io.github.localsteno.Diktat'):
+    """Ziffernblock-Komma unter GNOME auch bei eingeschaltetem NumLock.
+
+    GNOME speichert die beim Binden gedrückte Taste als KP_Delete (NumLock aus); mit NumLock
+    an sendet dieselbe Taste KP_Decimal und das Kürzel greift nicht. Fehlt das Gegenstück,
+    wird es ergänzt; wirksam ab der nächsten Sitzung.
+    """
+    import shutil
+    import subprocess
+    if not shutil.which('dconf'):
+        return False
+    pfad=f'/org/gnome/settings-daemon/global-shortcuts/{app_id}/shortcuts'
+    try:
+        alt=subprocess.run(['dconf','read',pfad],check=False,capture_output=True,text=True,timeout=5).stdout.strip()
+    except (OSError,subprocess.SubprocessError):
+        return False
+    if not alt:
+        return False
+    neu=alt
+    for a,b in (('KP_Delete','KP_Decimal'),('KP_Decimal','KP_Delete')):
+        for mod in ('','<Control>'):
+            if f"'{mod}{a}'" in neu and f"'{mod}{b}'" not in neu:
+                neu=neu.replace(f"'{mod}{a}'",f"'{mod}{a}', '{mod}{b}'",1)
+    if neu==alt:
+        return False
+    try:
+        subprocess.run(['dconf','write',pfad,neu],timeout=5,check=True)
+        return True
+    except (OSError,subprocess.SubprocessError):
+        return False
+
+
 class Portal:
     FREIGABE_WARTEN_S=300
     async def _kuerzel_gebunden(self,request,api):
@@ -119,6 +151,7 @@ class Portal:
         self.bus=await MessageBus().connect()
         dest='org.freedesktop.portal.Desktop'; path='/org/freedesktop/portal/desktop'
         from plattform._absturzschutz import kurz_einsehbar
+        gnome_numlock_ergaenzen()
         with kurz_einsehbar():
             await self._app_anmelden(Message)
             antwort=await self.bus.call(Message(destination=dest,path=path,interface='org.freedesktop.DBus.Introspectable',member='Introspect'))

@@ -29,10 +29,10 @@ PulseAudio or PipeWire with `pipewire-pulse` is needed; Ubuntu 24.04 and 26.04 s
 
 ## Dictation and the dictation key
 
-Dictation works on the “hold the key, speak, let go” principle and pastes the text into the active window. How it gets the key depends on your session. The program tries in this order:
+Dictation works on the “hold the key, speak, let go” principle and pastes the text into the active window. How it gets the key depends on your session and permissions:
 
-1. **GlobalShortcuts portal (Wayland):** the desktop asks once which key should apply; F9 is suggested, and Ctrl + F9 for learning. No special rights are needed. The desktop has to offer the portal, as far as we know GNOME 48 and later, KDE Plasma and Hyprland. Ubuntu 24.04 ships GNOME 46, where the next ways apply. Ubuntu 26.04 ships a GNOME with the portal. There you change the key later under “Settings → Apps → Diktat → Global Shortcuts”; the “Dictation key” menu item of dictation opens exactly this page.
-2. **Read the keyboard directly (evdev):** only if your user is in the group `input`. The key chosen in the menu then applies directly.
+1. **GlobalShortcuts portal (Wayland, default without the `input` group):** the desktop asks once which key should apply; F9 is suggested, and Ctrl + F9 for learning. No special rights are needed. The desktop has to offer the portal, as far as we know GNOME 48 and later, KDE Plasma and Hyprland. Ubuntu 24.04 ships GNOME 46, where the next ways apply. Ubuntu 26.04 ships a GNOME with the portal. There you change the key later under “Settings → Apps → Diktat → Global Shortcuts”; the “Dictation key” menu item of dictation opens exactly this page.
+2. **Read the keyboard directly (evdev):** only if your user is in the group `input`. When `/dev/input` is readable, LocalSteno prefers this path over the portal because GNOME does not accept standalone modifier keys (Right Ctrl, Right Alt, Right Super) in the portal; set `LOCALSTENO_TASTATUR_DIREKT=0` to force the portal instead. Every key chosen in the menu then applies directly. **Note:** Under `evdev`, LocalSteno does not suppress the key — so the Super key also opens the GNOME overview/search, and the numpad comma also types a comma into the active window.
 3. **Your own shortcut:** in the system settings, assign a shortcut to `<program folder>/packaging/linux/diktat-toggle`. Press once to start dictation, press again to stop it.
 
 We recommend way 1 or 3. The group `input` (`sudo usermod -aG input "$USER"`, then log in again) allows *every* program you start to read all keystrokes. LocalSteno itself never runs with administrator rights.

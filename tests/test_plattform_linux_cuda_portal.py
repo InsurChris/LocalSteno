@@ -1,4 +1,5 @@
 import os
+os.environ['LOCALSTENO_TASTATUR_DIREKT']='0'  # Portal-Weg prüfen, unabhängig von der Gruppe input
 os.environ['TRANSKRIPT_STARTWEICHE']='1'
 os.environ['QT_QPA_PLATFORM']='offscreen'
 import sys

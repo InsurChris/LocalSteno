@@ -21,16 +21,16 @@ jobs:
           - {system: linux, runner: ubuntu-24.04, python: '3.12'}
           - {system: linux, runner: ubuntu-24.04, python: '3.14'}
           - {system: windows, runner: windows-2025, python: '3.12'}
-          - {system: macos, runner: macos-26, python: '3.12'}
+          - {system: macos, runner: macos-15, python: '3.12'}
     env:
       QT_QPA_PLATFORM: offscreen
       TRANSKRIPT_STARTWEICHE: '1'
       PYTHONIOENCODING: utf-8
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
           cache: pip
@@ -45,6 +45,9 @@ jobs:
       - run: python -m pip install -r requirements-${{ matrix.system }}.txt
       - run: python pruefen.py
       - run: python tests_laufen.py
+      - name: Installationsskript (macos)
+        if: matrix.system == 'macos'
+        run: ./packaging/macos/installieren.sh --nur-umgebung
       - name: Shell-Skripte
         if: matrix.system == 'linux'
         run: shellcheck packaging/linux/*.sh packaging/macos/*.sh
@@ -58,18 +61,15 @@ jobs:
         include:
           - {system: linux, runner: ubuntu-24.04}
           - {system: windows, runner: windows-2025}
-          - {system: macos, runner: macos-26}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - if: matrix.system == 'linux'
         run: ./packaging/linux/installieren.sh --ja --ohne-cuda
-      - if: matrix.system == 'macos'
-        run: ./packaging/macos/installieren.sh --nur-umgebung
       - if: matrix.system == 'windows'
         shell: cmd
         run: Installieren.cmd -OhneRueckfragen -Cuda nein

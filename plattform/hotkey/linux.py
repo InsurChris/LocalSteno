@@ -48,6 +48,21 @@ def gnome_tasten_seite_oeffnen(app_id=None):
     except OSError:
         return False
 
+
+def _tastatur_lesbar():
+    """True, wenn mindestens ein Eingabegerät unter /dev/input lesbar ist.
+
+    LOCALSTENO_TASTATUR_DIREKT=0 erzwingt den Weg über das Portal (Tests, Vorliebe).
+    """
+    if os.environ.get('LOCALSTENO_TASTATUR_DIREKT','').strip()=='0':
+        return False
+    try:
+        return any(os.access(os.path.join('/dev/input',n),os.R_OK)
+                   for n in os.listdir('/dev/input') if n.startswith('event'))
+    except OSError:
+        return False
+
+
 class _CallNextHookEx:
     restype = None
     argtypes = None
@@ -290,7 +305,10 @@ class Diktattaste:
     def start(self):
         if self._thread and self._thread.is_alive(): return True
         self._stop.clear()
-        portal=self._portal_starten()
+        # Ist die Tastatur direkt lesbar (Gruppe input), gilt jede Diktattaste aus dem Menü
+        # wie unter Windows; das GNOME-Portal nimmt reine Steuertasten (Rechte Strg/Alt/Super)
+        # nicht an. Ohne Leserecht bleibt das Portal der erste Weg.
+        portal='nein' if _tastatur_lesbar() else self._portal_starten()
         if portal=='ok':
             self.backend='portal'
             return True
