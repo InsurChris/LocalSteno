@@ -109,6 +109,7 @@ In normal operation, no audio is written to disk: LocalSteno processes speech ex
 
 - Speech recognition makes mistakes, including with names, numbers and negations. Check anything important.
 - Speaker separation is an estimate, especially for meetings in one room over one microphone.
+- Summaries are written by an AI language model. It may omit, misweight or invent content; the built-in check does not catch everything. Check every summary against the transcript before sharing it or relying on it.
 - So far, the summary check for invented duties only understands German wording; approvals, agreements, numbers, years and dates are checked in both languages.
 - There are no ready-made installers or automatic updates yet.
 
@@ -117,3 +118,5 @@ In normal operation, no audio is written to disk: LocalSteno processes speech ex
 Please share bugs, feature wishes, questions or feedback via [GitHub Issues](https://github.com/InsurChris/LocalSteno/issues); see [CONTRIBUTING.md](CONTRIBUTING.md) as well. Please report security issues privately, see [SECURITY.md](SECURITY.md).
 
 The source code is under the [MIT License](LICENSE). Packages and models have their own licenses, see [THIRD_PARTY.md](THIRD_PARTY.md).
+
+Legal notice / Imprint: [froehlich-versichert.com/impressum](https://froehlich-versichert.com/impressum)

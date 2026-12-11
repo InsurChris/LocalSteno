@@ -109,6 +109,7 @@ Im Normalbetrieb landet kein Ton auf der Festplatte: LocalSteno verarbeitet Spra
 
 - Spracherkennung macht Fehler, auch bei Namen, Zahlen und Verneinungen. Prüf Wichtiges lieber nach.
 - Die Sprechertrennung ist eine Schätzung, besonders bei Gesprächen im Raum über ein einziges Mikrofon.
+- Zusammenfassungen schreibt ein KI-Sprachmodell. Es kann Inhalte weglassen, falsch gewichten oder erfinden; die eingebaute Prüfung fängt nicht alles ab. Prüf jede Zusammenfassung am Protokoll, bevor du sie weitergibst oder dich darauf stützt.
 - Die Prüfung der Zusammenfassung auf erfundene Pflichten versteht bisher nur deutsche Formulierungen; Genehmigungen, Vereinbarungen, Zahlen, Jahre und Daten prüft LocalSteno in beiden Sprachen.
 - Es gibt noch keine fertigen Installationspakete und keine automatischen Updates.
 
@@ -117,3 +118,5 @@ Im Normalbetrieb landet kein Ton auf der Festplatte: LocalSteno verarbeitet Spra
 Fehler, Wünsche, Fragen und Erfahrungsberichte meldest du am besten über die [GitHub Issues](https://github.com/InsurChris/LocalSteno/issues), siehe auch [CONTRIBUTING.md](CONTRIBUTING.md). Sicherheitslücken bitte vertraulich, siehe [SECURITY.md](SECURITY.md).
 
 Der Quelltext steht unter der [MIT-Lizenz](LICENSE). Pakete und Modelle haben eigene Lizenzen, siehe [THIRD_PARTY.md](THIRD_PARTY.md).
+
+Anbieterkennzeichnung / Impressum: [froehlich-versichert.com/impressum](https://froehlich-versichert.com/impressum)
