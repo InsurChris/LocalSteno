@@ -83,6 +83,7 @@ DIKTATTASTEN = {
     'rechte_strg': ('Rechte Strg-Taste', (97,), True),
 }
 MODIFIER_CODES = frozenset((29, 97, 42, 54, 56, 100, 125, 126))
+STRG_CODES = frozenset((29, 97))
 _ALLE_CODES = frozenset(c for _a, codes, _s in DIKTATTASTEN.values() for c in codes)
 
 
@@ -179,6 +180,8 @@ class Diktattaste:
     def taste_im_system_aendern(self):
         """Unter Wayland legt das Portal die Taste fest: Systemdialog öffnen statt nur zu speichern."""
         portal=getattr(self,'_portal',None)
+        if _tastatur_lesbar():
+            return False   # Tastatur direkt lesbar: Steuertasten gelten ohne Systemdialog
         if self.backend not in ('portal','portal-wartet') or portal is None:
             return False
         if hasattr(portal,'konfigurieren') and portal.konfigurieren():
@@ -210,14 +213,38 @@ class Diktattaste:
             self._codes=frozenset(codes)
             self._sondertaste=sonder
         if rueckruf: rueckruf()
-        if self.backend in ('portal','portal-wartet') and wert!=DIKTATTASTE_STANDARD and not self._dialog_offen:
+        if self.backend in ('portal','portal-wartet') and wert!=DIKTATTASTE_STANDARD and not self._dialog_offen and not _tastatur_lesbar():
             self._hinweis('Die Diktattaste legt hier das Tastenkürzel-Portal fest: '
                           'Systemeinstellungen → Tastatur → Tastenkürzel → Diktat. '
                           f'Gespeichert ist „{diktattaste_name(wert)}“; sie gilt, sobald das '
                           'Diktat die Tastatur direkt liest (Gruppe input).')
+        if self.backend and self._direkt_gewuenscht()!=(self.backend=='evdev') and _tastatur_lesbar():
+            self._weg_neu_waehlen()
         return wert
+    def _direkt_gewuenscht(self):
+        return bool(self._sondertaste) and _tastatur_lesbar()
+    def _weg_neu_waehlen(self):
+        """Wechsel zwischen Portal und direktem Lesen, wenn die Menüwahl den Weg ändert."""
+        self._stop.set()
+        if self._portal: self._portal.stop()
+        if self._thread: self._thread.join(timeout=2)
+        self._thread=None; self._portal=None; self._devices=[]; self.backend=None
+        self.start()
+    _strg_gehalten=False
+    _lernen_druck=False
     def _evdev_ereignis(self,code,wert):
         if wert==2: return
+        # Lernkürzel Strg + Diktattaste (wie unter Windows); vorher nur über das Portal verdrahtet
+        if code in STRG_CODES and code not in self._codes:
+            self._strg_gehalten=(wert!=0)
+            return
+        if code in self._codes and wert==1 and self._strg_gehalten:
+            self._lernen_druck=True
+            self._lernen()
+            return
+        if code in self._codes and wert==0 and self._lernen_druck:
+            self._lernen_druck=False
+            return
         if code in self._codes:
             if wert==1:
                 if self._abgebrochen_bis_hoch: return
@@ -305,10 +332,11 @@ class Diktattaste:
     def start(self):
         if self._thread and self._thread.is_alive(): return True
         self._stop.clear()
-        # Ist die Tastatur direkt lesbar (Gruppe input), gilt jede Diktattaste aus dem Menü
-        # wie unter Windows; das GNOME-Portal nimmt reine Steuertasten (Rechte Strg/Alt/Super)
-        # nicht an. Ohne Leserecht bleibt das Portal der erste Weg.
-        portal='nein' if _tastatur_lesbar() else self._portal_starten()
+        # Steuertasten (Rechte Strg/Alt/Super) nimmt das GNOME-Portal nicht an: für sie liest
+        # das Diktat die Tastatur direkt (Gruppe input). Tasten, die ein Zeichen tippen
+        # (Ziffernblock-Komma), laufen über das Portal, weil GNOME sie dort abfängt; direkt
+        # gelesen tippt die gehaltene Taste sonst Kommas ins Fenster.
+        portal='nein' if self._direkt_gewuenscht() else self._portal_starten()
         if portal=='ok':
             self.backend='portal'
             return True

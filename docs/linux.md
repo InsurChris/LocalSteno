@@ -2,7 +2,7 @@
 
 *[English version](linux.en.md)*
 
-> **Auf Ubuntu 26.04.1 LTS am echten Rechner geprüft.** Der Handtest umfasste Live-Transkription mit mehreren Sprechern und NeMo-Nachlauf, Zusammenfassung, Word-Export, Offline-Betrieb und Diktat; alle 38 automatischen Linux-Tests sind grün. Noch offen sind die Lernfunktion und das Umschalten der Oberflächensprache von Hand. Deine Rückmeldung mit der [Testcheckliste](linux-testcheckliste.md) hilft uns weiterhin sehr.
+> **Auf Ubuntu 26.04.1 LTS am echten Rechner geprüft.** Der Handtest umfasste Live-Transkription mit mehreren Sprechern und NeMo-Nachlauf, Zusammenfassung, Word-Export, Offline-Betrieb, Diktat samt Wegwechsel und Lernfunktion; alle automatischen Linux-Tests sind grün. Noch offen ist das Umschalten der Oberflächensprache von Hand (automatisch auf Englisch geprüft). Deine Rückmeldung mit der [Testcheckliste](linux-testcheckliste.md) hilft uns weiterhin sehr.
 
 Ziel sind Ubuntu 24.04 LTS und 26.04 LTS mit GNOME auf x86_64 (glibc 2.34 oder neuer). Andere Distributionen funktionieren ebenfalls, wenn du die Entsprechungen der unten genannten Pakete installierst.
 
@@ -32,12 +32,12 @@ Du brauchst PulseAudio oder PipeWire mit `pipewire-pulse`; Ubuntu 24.04 und 26.0
 Das Diktat folgt dem Prinzip „Taste halten, sprechen, loslassen“ und fügt den Text ins aktive Fenster ein. Wie es an die Taste kommt, hängt von deiner Sitzung und den Rechten ab:
 
 1. **GlobalShortcuts-Portal (Wayland, Standard ohne Gruppe `input`):** Der Desktop fragt einmal nach, welche Taste gelten soll; vorgeschlagen sind F9 und für die Lernfunktion Strg + F9. Besondere Rechte brauchst du dafür nicht. Das Portal muss der Desktop anbieten, nach unserem Stand GNOME ab Version 48, KDE Plasma und Hyprland. Ubuntu 24.04 bringt GNOME 46 mit; dort greifen die nächsten Wege. Ubuntu 26.04 bringt ein GNOME mit Portal mit. Dort änderst du die Taste später unter „Einstellungen → Apps → Diktat → Globale Tastenkürzel“; der Menüpunkt „Diktattaste“ des Diktats öffnet genau diese Seite.
-2. **Tastatur direkt lesen (evdev):** nur, wenn dein Benutzer in der Gruppe `input` ist. Ist `/dev/input` lesbar, nutzt LocalSteno diesen Weg vor dem Portal, weil GNOME reine Steuertasten (Rechte Strg, Rechte Alt, Rechte Super) im Portal nicht annimmt; mit `LOCALSTENO_TASTATUR_DIREKT=0` erzwingst du trotzdem das Portal. Dann gilt jede im Menü gewählte Taste unmittelbar. **Hinweis:** Unter `evdev` unterdrückt LocalSteno die Taste nicht — die Super-Taste öffnet also zusätzlich die GNOME-Übersicht/Suche, und das Ziffernblock-Komma tippt ein Komma ins aktive Fenster.
+2. **Tastatur direkt lesen (evdev):** nur, wenn dein Benutzer in der Gruppe `input` ist. Ist `/dev/input` lesbar, nutzt LocalSteno diesen Weg automatisch für reine Steuertasten (Rechte Strg, Rechte Alt, Rechte Super), weil GNOME sie im Portal nicht annimmt; Tasten, die ein Zeichen tippen (wie das Ziffernblock-Komma), bleiben dagegen auf dem Portal, damit sie beim Halten keine Zeichen ins aktive Fenster tippen. Ein Wechsel der Taste im Menü schaltet automatisch zwischen Portal und direktem Lesen um; mit `LOCALSTENO_TASTATUR_DIREKT=0` erzwingst du immer das Portal. **Hinweis:** Unter `evdev` unterdrückt LocalSteno die Taste nicht — die Super-Taste öffnet also zusätzlich die GNOME-Übersicht/Suche.
 3. **Eigenes Tastenkürzel:** Leg in den Systemeinstellungen ein Kürzel auf `<Programmordner>/packaging/linux/diktat-toggle`. Einmal drücken startet das Diktat, noch einmal drücken beendet es.
 
 Wir empfehlen Weg 1 oder 3. Die Gruppe `input` (`sudo usermod -aG input "$USER"`, danach neu anmelden) erlaubt *jedem* Programm, das du startest, alle Tasten mitzulesen. LocalSteno selbst läuft nie mit Administratorrechten.
 
-Mit „Lange Diktate schon beim Sprechen erkennen“ arbeitet das Diktat abschnittsweise, sodass auch lange Texte kurz nach dem Loslassen fertig sind. **Lernfunktion:** Korrigier ein falsch erkanntes Wort, markier die korrigierte Stelle und drück das Lern-Kürzel (Vorschlag Strg + F9). Was du im Fenster „Korrekturen lernen“ abhakst, landet in `namenskorrekturen.txt` bzw. `personennamen.txt`.
+Mit „Lange Diktate schon beim Sprechen erkennen“ arbeitet das Diktat abschnittsweise, sodass auch lange Texte kurz nach dem Loslassen fertig sind. **Lernfunktion:** Korrigier ein falsch erkanntes Wort, markier die korrigierte Stelle und drück das Lern-Kürzel (über das Portal vorgeschlagen Strg + F9, auf dem direkten `evdev`-Weg **Strg + Diktattaste**). Was du im Fenster „Korrekturen lernen“ abhakst, landet in `namenskorrekturen.txt` bzw. `personennamen.txt`.
 
 ## Einfügen unter Wayland und X11
 

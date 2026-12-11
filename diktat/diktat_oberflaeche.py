@@ -124,6 +124,13 @@ class KorrekturFenster(QDialog):
         rollen.setMaximumHeight(460)
         aussen.addWidget(rollen)
 
+        self.hinweis = QLabel("")
+        self.hinweis.setObjectName("warnung")
+        self.hinweis.setWordWrap(True)
+        self.hinweis.setContentsMargins(16, 0, 16, 0)
+        self.hinweis.hide()
+        aussen.addWidget(self.hinweis)
+
         knoepfe = QHBoxLayout()
         knoepfe.setContentsMargins(16, 0, 16, 0)
         knoepfe.addStretch(1)
@@ -148,6 +155,7 @@ class KorrekturFenster(QDialog):
         oben = QHBoxLayout()
         haken = QCheckBox()
         haken.setChecked(False)
+        haken.toggled.connect(self._hinweis_leeren)
         etikett = QLabel(f"<b>{_html(paar.falsch)}</b>&nbsp;&nbsp;→&nbsp;&nbsp;"
                          f"<b>{_html(paar.richtig)}</b>")
         etikett.setWordWrap(True)
@@ -184,9 +192,21 @@ class KorrekturFenster(QDialog):
         return [(paar, ziel.currentData()) for paar, haken, ziel in self.zeilen
                 if haken.isEnabled() and haken.isChecked()]
 
+    def _hinweis_leeren(self, _aktiv=False):
+        if not self.hinweis.isHidden() and self.auswahl():
+            self.hinweis.clear()
+            self.hinweis.hide()
+
     def _uebernehmen(self):
         auswahl = self.auswahl()
-        if auswahl and self._on_uebernehmen is not None:
+        if not auswahl:
+            waehlbar = any(h.isEnabled() for _, h, _ in self.zeilen)
+            text = ("Bitte zuerst mindestens einen Eintrag anhaken."
+                    if waehlbar else "Alle Einträge sind schon eingetragen.")
+            self.hinweis.setText(sprache.tr(text))
+            self.hinweis.show()
+            return
+        if self._on_uebernehmen is not None:
             self._on_uebernehmen(auswahl)
         self.accept()
 

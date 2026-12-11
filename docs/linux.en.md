@@ -2,7 +2,7 @@
 
 *[Deutsche Fassung](linux.md)*
 
-> **Tested on a real computer with Ubuntu 26.04.1 LTS.** The hands-on test covered live transcription with several speakers and NeMo post-processing, summary, Word export, offline use and dictation; all 38 automated Linux tests are green. Learning and switching the interface language by hand are still to be checked. Your feedback using the [test checklist](linux-testcheckliste.en.md) still helps a lot.
+> **Tested on a real computer with Ubuntu 26.04.1 LTS.** The hands-on test covered live transcription with several speakers and NeMo post-processing, summary, Word export, offline use, dictation including key-path switching and learning; all automated Linux tests are green. Only switching the interface language by hand remains to be checked (automated English tests pass). Your feedback using the [test checklist](linux-testcheckliste.en.md) still helps a lot.
 
 The targets are Ubuntu 24.04 LTS and 26.04 LTS with GNOME on x86_64 (glibc 2.34 or later). Other distributions work too if you install the equivalents of the packages listed below.
 
@@ -32,12 +32,12 @@ PulseAudio or PipeWire with `pipewire-pulse` is needed; Ubuntu 24.04 and 26.04 s
 Dictation works on the “hold the key, speak, let go” principle and pastes the text into the active window. How it gets the key depends on your session and permissions:
 
 1. **GlobalShortcuts portal (Wayland, default without the `input` group):** the desktop asks once which key should apply; F9 is suggested, and Ctrl + F9 for learning. No special rights are needed. The desktop has to offer the portal, as far as we know GNOME 48 and later, KDE Plasma and Hyprland. Ubuntu 24.04 ships GNOME 46, where the next ways apply. Ubuntu 26.04 ships a GNOME with the portal. There you change the key later under “Settings → Apps → Diktat → Global Shortcuts”; the “Dictation key” menu item of dictation opens exactly this page.
-2. **Read the keyboard directly (evdev):** only if your user is in the group `input`. When `/dev/input` is readable, LocalSteno prefers this path over the portal because GNOME does not accept standalone modifier keys (Right Ctrl, Right Alt, Right Super) in the portal; set `LOCALSTENO_TASTATUR_DIREKT=0` to force the portal instead. Every key chosen in the menu then applies directly. **Note:** Under `evdev`, LocalSteno does not suppress the key — so the Super key also opens the GNOME overview/search, and the numpad comma also types a comma into the active window.
+2. **Read the keyboard directly (evdev):** only if your user is in the group `input`. When `/dev/input` is readable, LocalSteno automatically uses this path for standalone modifier keys (Right Ctrl, Right Alt, Right Super) because GNOME does not accept them in the portal; keys that type a character (such as the numpad decimal key) stay on the portal instead so holding them does not type characters into the active window. Switching the key in the menu switches automatically between portal and direct reading; set `LOCALSTENO_TASTATUR_DIREKT=0` to always force the portal. **Note:** Under `evdev`, LocalSteno does not suppress the key — so the Super key also opens the GNOME overview/search.
 3. **Your own shortcut:** in the system settings, assign a shortcut to `<program folder>/packaging/linux/diktat-toggle`. Press once to start dictation, press again to stop it.
 
 We recommend way 1 or 3. The group `input` (`sudo usermod -aG input "$USER"`, then log in again) allows *every* program you start to read all keystrokes. LocalSteno itself never runs with administrator rights.
 
-With “Recognise long dictations while speaking”, dictation works section by section, so even long texts are ready shortly after you let go. **Learning:** correct a misheard word, select the corrected passage and press the learning shortcut (suggested: Ctrl + F9). Whatever you tick in the “Learn corrections” window is added to `namenskorrekturen.txt` or `personennamen.txt`.
+With “Recognise long dictations while speaking”, dictation works section by section, so even long texts are ready shortly after you let go. **Learning:** correct a misheard word, select the corrected passage and press the learning shortcut (suggested via the portal: Ctrl + F9; on the direct `evdev` path: **Ctrl + dictation key**). Whatever you tick in the “Learn corrections” window is added to `namenskorrekturen.txt` or `personennamen.txt`.
 
 ## Pasting on Wayland and X11
 

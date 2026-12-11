@@ -53,6 +53,8 @@ TEXTE = {
     "Gefunden im Abgleich deiner Markierung mit dem letzten Diktat. Hak an, was künftig automatisch ersetzt werden soll.": "Found by comparing your selection with the last dictation. Tick what should be replaced automatically from now on.",
     "Abbrechen": "Cancel",
     "Übernehmen": "Apply",
+    "Bitte zuerst mindestens einen Eintrag anhaken.": "Please tick at least one entry first.",
+    "Alle Einträge sind schon eingetragen.": "All entries are already listed.",
     "{} wird zu {}": "{} becomes {}",
     "{} → {} übernehmen": "apply {} → {}",
     "Ziel der Korrektur": "Type of correction",

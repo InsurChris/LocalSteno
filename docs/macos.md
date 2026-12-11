@@ -26,7 +26,7 @@ Die Apps sind nur für deinen Mac signiert („ad hoc“). Nach einem Neubau fra
 
 ## Live-Transkription
 
-Ohne Kopfhörer hört das Mikrofon den Lautsprecher mit. LocalSteno rechnet dieses Mithören heraus, mit Kopfhörern wird das Ergebnis aber trotzdem besser. Den Sprecher-Nachlauf mit NVIDIA NeMo gibt es am Mac bewusst nicht, weil er den Ton als Datei bräuchte; die Live-Sprechertrennung funktioniert dagegen wie auf den anderen Systemen. Neben Ollama und LM Studio kann am Mac auch die eingebaute Apple Intelligence zusammenfassen.
+Ohne Kopfhörer hört das Mikrofon den Lautsprecher mit. LocalSteno rechnet dieses Mithören heraus, mit Kopfhörern wird das Ergebnis aber trotzdem besser. Der nachträgliche Sprecher-Nachlauf nach dem Termin ist am Mac in diesem Stand noch gesperrt bzw. in Vorbereitung (eine Lösung ohne Tondatei auf der Festplatte folgt später); die Live-Sprechertrennung funktioniert dagegen wie auf den anderen Systemen. Neben Ollama und LM Studio kann am Mac auch die eingebaute Apple Intelligence zusammenfassen.
 
 ## Diktat
 

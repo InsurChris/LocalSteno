@@ -1,4 +1,5 @@
 import os
+os.environ['LOCALSTENO_TASTATUR_DIREKT']='0'  # Portal-Weg prüfen, unabhängig von der Gruppe input
 import sys
 import time
 import unittest

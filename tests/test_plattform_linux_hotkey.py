@@ -52,6 +52,7 @@ class DirektVorPortal(unittest.TestCase):
         from unittest.mock import patch
         import plattform.hotkey.linux as m
         taste=Diktattaste(Mock(),Mock())
+        taste.taste_setzen('rechte_strg')
         with patch.object(m,'_tastatur_lesbar',return_value=True), \
              patch.object(Diktattaste,'_portal_starten') as portal:
             try: taste.start()
@@ -72,3 +73,26 @@ class DirektVorPortal(unittest.TestCase):
             self.assertTrue(gnome_numlock_ergaenzen())
         self.assertEqual(len(geschrieben),1)
         self.assertIn("'KP_Delete', 'KP_Decimal'",geschrieben[0][3])
+
+
+class LernenUeberEvdev(unittest.TestCase):
+    def test_strg_plus_diktattaste_lernt_statt_zu_diktieren(self):
+        start, lernen = Mock(), Mock()
+        taste = Diktattaste(start, Mock(), on_lernen=lernen)
+        taste._evdev_ereignis(29, 1)          # linke Strg halten
+        taste._evdev_ereignis(83, 1)          # Ziffernblock-Komma
+        taste._evdev_ereignis(83, 0)
+        taste._evdev_ereignis(29, 0)
+        lernen.assert_called_once()
+        start.assert_not_called()
+
+    def test_ziffernblock_bleibt_beim_portal(self):
+        from unittest.mock import patch
+        import plattform.hotkey.linux as m
+        taste=Diktattaste(Mock(),Mock())
+        taste.taste_setzen('standard')
+        with patch.object(m,'_tastatur_lesbar',return_value=True), \
+             patch.object(Diktattaste,'_portal_starten',return_value='ok') as portal:
+            try: taste.start()
+            finally: taste.stop()
+        portal.assert_called_once()
