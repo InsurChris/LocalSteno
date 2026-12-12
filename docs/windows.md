@@ -32,12 +32,12 @@ Der Knopf „Vorlagen …“ in der Live-Transkription öffnet `%LOCALAPPDATA%\L
 
 ## Optional: Sprecher-Nachlauf mit NVIDIA NeMo
 
-Mit einer eigenen NeMo-Umgebung kann LocalSteno die Sprecher nach dem Gespräch mit NVIDIA NeMo (`SortformerEncLabelModel`) noch einmal genauer zuordnen. Der Ton geht dabei nur über den Arbeitsspeicher an den Hilfsprozess und wird nicht als Datei gespeichert; der Nachlauf rechnet speicherschonend auf dem Prozessor. Du brauchst dafür eine eigene Python-Umgebung mit NeMo und das Sortformer-Modell als `.nemo`-Datei. Trag beides in `%LOCALAPPDATA%\LocalSteno\nemotron-pfade.json` ein:
+Mit einer eigenen NeMo-Umgebung kann LocalSteno die Sprecher nach dem Gespräch mit NVIDIA NeMo (`SortformerEncLabelModel`) noch einmal genauer zuordnen. Der Ton geht dabei nur über den Arbeitsspeicher an den Hilfsprozess und wird nicht als Datei gespeichert; der Nachlauf rechnet speicherschonend auf dem Prozessor. Du brauchst dafür eine eigene Python-Umgebung mit NeMo und ein Sortformer-Modell als `.nemo`-Datei – konkret **`nvidia/Nemotron-3-Diarization`** (`Nemotron-3-Diarization.nemo`, bis zu 8 Sprecher, OpenMDW-1.1) oder **`nvidia/diar_streaming_sortformer_4spk-v2.1`** (`diar_streaming_sortformer_4spk-v2.1.nemo`, bis zu 4 Sprecher). Trag beides in `%LOCALAPPDATA%\LocalSteno\nemotron-pfade.json` ein:
 
 ```json
 {
   "python": "C:\\NeMo\\venv\\Scripts\\python.exe",
-  "modell": "C:\\NeMo\\diar_sortformer.nemo"
+  "modell": "C:\\NeMo\\Nemotron-3-Diarization.nemo"
 }
 ```
 

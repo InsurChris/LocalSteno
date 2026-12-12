@@ -32,12 +32,12 @@ The “Templates …” button in live transcription opens `%LOCALAPPDATA%\Local
 
 ## Optional: speaker post-processing with NVIDIA NeMo
 
-With a local NeMo environment, LocalSteno can assign speakers again more precisely after the conversation, using NVIDIA NeMo (`SortformerEncLabelModel`). The audio only travels through memory to the helper process and is not saved as a file; post-processing runs memory-friendly on the CPU. You need a separate Python environment with NeMo and the Sortformer model as a `.nemo` file. Enter both in `%LOCALAPPDATA%\LocalSteno\nemotron-pfade.json`:
+With a local NeMo environment, LocalSteno can assign speakers again more precisely after the conversation, using NVIDIA NeMo (`SortformerEncLabelModel`). The audio only travels through memory to the helper process and is not saved as a file; post-processing runs memory-friendly on the CPU. You need a separate Python environment with NeMo and a Sortformer model as a `.nemo` file – specifically **`nvidia/Nemotron-3-Diarization`** (`Nemotron-3-Diarization.nemo`, up to 8 speakers, OpenMDW-1.1) or **`nvidia/diar_streaming_sortformer_4spk-v2.1`** (`diar_streaming_sortformer_4spk-v2.1.nemo`, up to 4 speakers). Enter both in `%LOCALAPPDATA%\LocalSteno\nemotron-pfade.json`:
 
 ```json
 {
   "python": "C:\\NeMo\\venv\\Scripts\\python.exe",
-  "modell": "C:\\NeMo\\diar_sortformer.nemo"
+  "modell": "C:\\NeMo\\Nemotron-3-Diarization.nemo"
 }
 ```
 
