@@ -62,7 +62,7 @@ With a CUDA-capable NVIDIA graphics card and a local NeMo environment, LocalSten
 ```json
 {
   "python": "/opt/nemo/venv/bin/python",
-  "modell": "/opt/nemo/diar_streaming_sortformer_4spk-v2.1.nemo"
+  "modell": "/opt/nemo/Nemotron-3-Diarization.nemo"
 }
 ```
 
